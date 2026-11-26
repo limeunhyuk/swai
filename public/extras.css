@@ -55,3 +55,85 @@
 .share-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .share-actions button { flex: 1 1 140px; }
 .job-ref { margin: 4px 0 10px; font-size: .88rem; opacity: .9; }
+
+/* T7: 결과 하단(career 카드~하단 버튼) 디자인. 마지막에 로드되므로 .result-screen scope로 앞선 규칙을 정리한다. */
+@font-face { font-family: "SUIT Variable"; font-weight: 100 900; font-style: normal; font-display: swap; src: url("fonts/SUIT-Variable.woff2") format("woff2-variations"), url("fonts/SUIT-Variable.woff2") format("woff2"); }
+.result-screen .career-card, .result-screen .jobs, .result-screen .feed-section, .result-screen .share-section, .result-screen .suggestions, .result-screen .replay-button, .result-screen .dex-open { font-family: "SUIT Variable", "Pretendard", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif; }
+.result-screen .eyebrow { min-width: 0; }
+.result-screen .career-card .eyebrow { font: 600 10.5px/1.5 "SUIT Variable", "Pretendard", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif; letter-spacing: .1em; }
+.result-screen .career-card { margin: 20px 0; padding: 22px; border: 1px solid #34495a; border-radius: 16px; background: #1b2834; }
+.result-screen .career-card h2 { font-size: 12px; font-weight: 500; color: var(--muted); margin-top: 6px; }
+.result-screen .career-card .ending-hero { gap: 16px; margin: 14px 0 4px; }
+.result-screen .career-family { font-size: 12px !important; font-weight: 600; color: var(--accent) !important; margin: 0 !important; line-height: 1.5 !important; }
+.result-screen .career-card h3 { font-size: 22px; font-weight: 700; line-height: 1.35; margin-top: 2px; overflow-wrap: anywhere; }
+.result-screen .career-field { margin-top: 16px; padding-top: 14px; border-top: 1px solid #34495a; }
+.result-screen .career-field span { font-size: 12px; }
+.result-screen .career-field strong { font-size: 16px; font-weight: 600; margin-top: 4px; }
+.result-screen .career-card > p:not(.eyebrow) { font-size: 14px; line-height: 1.7; color: #ccd5dd; margin-top: 12px; }
+.result-screen .career-card .career-notice { font-size: 12px !important; line-height: 1.6; border-top: 0; padding-top: 0; color: #93a6b3 !important; }
+
+.result-screen .jobs { padding: 22px; margin: 20px 0; border: 1px solid var(--line); border-radius: 16px; background: #17212e; }
+.result-screen .jobs > .section-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+.result-screen .section-heading h2 { font-size: 17px; font-weight: 700; }
+.result-screen .job-card { margin-bottom: 12px; padding: 18px; border: 1px solid #2f3c4b; border-radius: 14px; background: #1c2735; }
+.result-screen .job-card:hover { border-color: #4a6a66; background: #202d3b; }
+.result-screen .job-card:focus-visible { outline-offset: 3px; }
+.result-screen .job-top { align-items: flex-start; gap: 12px; }
+.result-screen .job-company { font-size: 13px; font-weight: 600; color: var(--accent); letter-spacing: -.01em; text-decoration: none; }
+.result-screen .job-card .badge { font-size: 11px; flex: none; }
+.result-screen .job-card h3 { font-size: 16px; font-weight: 600; line-height: 1.5; margin: 10px 0 8px; overflow-wrap: anywhere; }
+.result-screen .job-card > p { font-size: 13px; line-height: 1.65; }
+.result-screen .job-card > .job-conditions { margin-top: 8px; color: #b3c0cc; }
+.result-screen .job-card > .job-date { font-size: 11px; margin-top: 8px; color: #8d9db0; }
+.result-screen .job-card .job-link { margin-top: 12px; padding-top: 10px; min-height: 40px; font-size: 13px; border-color: #2f3c4b; }
+.result-screen .jobs-note { font-size: 12px; line-height: 1.6; }
+
+.result-screen .feed-section { margin: 20px 0; padding: 22px; border: 1px solid var(--line); border-radius: 16px; background: #17212e; }
+.result-screen .feed-section .section-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+.result-screen .feed-section .section-heading span { font-size: 11px; color: var(--muted); letter-spacing: .08em; }
+.result-screen .feed-list { gap: 10px; }
+.result-screen .feed-card { display: grid; grid-template-columns: 46px minmax(0, 1fr); align-items: start; gap: 12px; padding: 16px; border: 1px solid #2f3c4b; border-radius: 14px; background: #1c2735; }
+.result-screen .feed-card .ch { width: 46px; height: 46px; }
+.result-screen .feed-body { min-width: 0; }
+.result-screen .feed-card p.feed-name { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 14.5px; line-height: 1.5; }
+.result-screen .feed-card p.feed-name strong { font-size: 14.5px; font-weight: 600; overflow-wrap: anywhere; }
+.result-screen .example-badge { margin: 0; padding: 0 6px; font-size: 10px; line-height: 1.7; color: var(--muted); }
+.result-screen .feed-card p.feed-role { font-size: 13.5px; line-height: 1.5; color: var(--muted); margin-top: 1px; }
+.result-screen .feed-job { margin-top: 10px; padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, .04); font-size: 12px; line-height: 1.5; min-width: 0; }
+.result-screen .feed-job.muted { background: none; padding: 0; color: var(--muted); }
+.result-screen .feed-job-label { display: block; margin: 0 0 2px; font-size: 10.5px; color: var(--muted); }
+.result-screen .feed-job a { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; align-items: baseline; color: var(--text); text-decoration: none; }
+.result-screen .feed-job a strong { grid-column: 1; font-size: 12.5px; font-weight: 600; color: var(--accent); overflow-wrap: anywhere; }
+.result-screen .feed-job-title { grid-column: 1; font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
+.result-screen .feed-job-arrow { grid-column: 2; grid-row: 1; color: var(--accent); }
+.result-screen .feed-job a:hover .feed-job-title, .result-screen .feed-job a:focus-visible .feed-job-title { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+.result-screen .feed-job a:focus-visible { outline-offset: 3px; border-radius: 6px; }
+
+.result-screen .publish-box { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+.result-screen .publish-box .secondary { width: 100%; font-weight: 600; font-size: 13px; background: #20303a; border-color: #3b5a58; }
+.result-screen .publish-box .secondary:hover:not(:disabled), .result-screen .share-actions button:hover { background: #2a3b48; border-color: #5a7a78; }
+.result-screen .publish-box .jobs-note { margin-top: 10px; }
+
+.result-screen .share-section { margin: 20px 0; padding: 22px; border: 1px solid var(--line); border-radius: 16px; background: #17212e; }
+.result-screen .share-section h2 { font-size: 17px; font-weight: 700; }
+.result-screen .share-section > p.muted { font-size: 13px; line-height: 1.65; margin-top: 6px; }
+.result-screen .share-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+.result-screen .share-actions button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 10px 12px; font-size: 13px; font-weight: 600; background: #20303a; border-color: #3b5a58; }
+.result-screen .share-actions svg { flex: none; color: var(--accent); }
+
+.result-screen .suggestions { padding: 22px; margin: 20px 0; border-radius: 16px; }
+.result-screen .suggestions h2 { font-size: 17px; font-weight: 700; }
+.result-screen .suggestions > p { font-size: 13px; line-height: 1.65; margin-top: 6px; }
+.result-screen .suggestions textarea { font-size: 14px; line-height: 1.7; }
+.result-screen .field-label { display: block; margin-top: 14px; font-size: 13px; font-weight: 600; }
+.result-screen .field-label span { margin-left: 6px; font-size: 12px; font-weight: 400; color: var(--muted); }
+.result-screen .feedback-actions > span { font: 12px "SUIT Variable", "Pretendard", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif; }
+.result-screen .feedback-actions .secondary { font-size: 13px; font-weight: 600; }
+.result-screen .form-status { font-size: 12px; line-height: 1.6; }
+.result-screen .replay-button { font-size: 15px; font-weight: 700; }
+.result-screen .dex-open { font-size: 13px; }
+@media (max-width: 440px) {
+  .result-screen .career-card, .result-screen .jobs, .result-screen .feed-section, .result-screen .share-section, .result-screen .suggestions { padding: 18px; }
+  .result-screen .share-actions { grid-template-columns: 1fr; }
+  .result-screen .feed-card { padding: 14px; }
+}
