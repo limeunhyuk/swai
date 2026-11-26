@@ -17,7 +17,8 @@ assert(validateRecord({ ...feedback, text: '의견', email: '' }), '의견만 �
 assert.equal(validateRecord({ ...feedback, text: ' ', email: '' }), null);
 assert.equal(validateRecord({ ...feedback, email: 'invalid' }), null);
 assert.equal(validateRecord({ ...feedback, text: 'x'.repeat(1001) }), null);
-const request = payload => new Request('http://localhost/.netlify/functions/record', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'http://localhost' }, body: JSON.stringify(payload) });
+const request = payload => new Request('https://prod.example.test/.netlify/functions/record', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'https://prod.example.test' }, body: JSON.stringify(payload) });
+const localRequest = payload => new Request('http://localhost/.netlify/functions/record', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'http://localhost' }, body: JSON.stringify(payload) });
 const originalFetch = globalThis.fetch, originalUrl = process.env.APPS_SCRIPT_URL;
 try {
   delete process.env.APPS_SCRIPT_URL;
@@ -51,6 +52,12 @@ try {
   assert.equal(JSON.parse(legacyInsert(validateRecord(feedback), new Date(), 2).data.advice).email, feedback.email);
   globalThis.fetch = async () => new Response('swai_saved({"success":true,"data":{}})');
   assert.equal((await handler(request(event))).status, 502, '기존 API도 저장 요청의 응답 내용을 확인');
+  // 로컬·테스트·프리뷰는 저장 전에 차단한다(stub 요청 수 0).
+  let remoteCalls = 0; globalThis.fetch = async () => { remoteCalls++; throw new Error('blocked 요청은 전달되면 안 됨'); };
+  for (const blocked of [request({ ...event, is_test: true }), localRequest(event), request({ ...event, landing_url: 'http://127.0.0.1:4173/' }), request({ ...event, landing_url: 'https://prod.example.test/?preview=1' }), request({ ...event, landing_url: 'https://prod.example.test/?test=1' })]) assert.equal((await handler(blocked)).status, 403);
+  const originalContext = process.env.CONTEXT; process.env.CONTEXT = 'deploy-preview';
+  try { assert.equal((await handler(request(event))).status, 403); } finally { if (originalContext === undefined) delete process.env.CONTEXT; else process.env.CONTEXT = originalContext; }
+  assert.equal(remoteCalls, 0);
 } finally {
   globalThis.fetch = originalFetch;
   for (const [key, value] of [['APPS_SCRIPT_URL', originalUrl]]) {

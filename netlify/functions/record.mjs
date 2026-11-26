@@ -92,6 +92,16 @@ async function saveLegacy(url, payload) {
   return response.ok && result.success === true && echoMatches;
 }
 
+function blockedFromProduction(request, payload) {
+  if (payload.is_test === true || ['deploy-preview', 'branch-deploy', 'dev'].includes(process.env.CONTEXT)) return true;
+  return [request.url, request.headers.get('Origin'), payload.landing_url].some(value => {
+    try {
+      const url = new URL(value);
+      return ['localhost', '127.0.0.1', '::1', '[::1]'].includes(url.hostname) || url.searchParams.get('test') === '1' || url.searchParams.get('preview') === '1';
+    } catch { return false; }
+  });
+}
+
 export default async function handler(request, context = {}) {
   const url = process.env.APPS_SCRIPT_URL;
   let configured = false;
@@ -105,6 +115,8 @@ export default async function handler(request, context = {}) {
   let payload;
   try { payload = validateRecord(JSON.parse(body)); } catch { return json({ ok: false }, 400); }
   if (!payload) return json({ ok: false }, 400);
+  // 로컬·테스트·프리뷰에서 온 기록은 운영 저장소로 전달하지 않는다(테스트 표기·집계 제외 방식은 그대로 둔다).
+  if (blockedFromProduction(request, payload)) return json({ ok: false, code: 'local_blocked' }, 403);
   payload.ip = typeof context.ip === 'string' && context.ip ? context.ip : 'unknown';
   if (!configured) return json({ ok: false, code: 'not_configured' }, 503);
   try {

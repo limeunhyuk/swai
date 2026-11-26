@@ -1,0 +1,59 @@
+/* 기말 로컬 게임·UI 추가 스타일: 캐릭터 모션, 조기 종료 안내, 도감, 피드 예시, 공유 카드 */
+.ch { width: 72px; height: 72px; display: block; }
+/* SVG 요소는 transform-box를 지정해야 transform-origin이 요소 기준으로 동작한다. 단위는 viewBox(64) 기준. */
+.ch-body, .ch-arm, .ch-eyes, .ch-z { transform-box: fill-box; }
+.ch-body { transform-origin: 50% 100%; }
+.ch-arm { transform-origin: 50% 0%; }
+.ch-eyes { transform-origin: 50% 50%; }
+.ch.idle .ch-body { animation: ch-bob 1.4s ease-in-out infinite; }
+.ch.idle .ch-arm-l { animation: ch-swing-l 1.4s ease-in-out infinite; }
+.ch.idle .ch-arm-r { animation: ch-swing-r 1.4s ease-in-out infinite; }
+.ch.idle .ch-eyes, .ch.focus .ch-eyes { animation: ch-blink 3s steps(1) infinite; }
+.ch.focus .ch-body { animation: ch-lean 1.2s ease-in-out infinite; }
+.ch.focus .ch-arm-l { animation: ch-type 0.36s steps(2) infinite; }
+.ch.focus .ch-arm-r { animation: ch-type 0.36s steps(2) 0.18s infinite; }
+.ch.rest .ch-body { animation: ch-sleep 2.8s ease-in-out infinite; }
+.ch.rest .ch-arm { animation: ch-droop 2.8s ease-in-out infinite; }
+.ch-z { animation: ch-float 2.8s ease-in-out infinite; }
+@keyframes ch-bob { 50% { transform: translateY(-4px); } }
+@keyframes ch-swing-l { 50% { transform: rotate(14deg); } }
+@keyframes ch-swing-r { 50% { transform: rotate(-14deg); } }
+@keyframes ch-blink { 0%, 92%, 100% { transform: scaleY(1); } 94%, 98% { transform: scaleY(.15); } }
+@keyframes ch-lean { 50% { transform: rotate(3deg) translateY(-1px); } }
+@keyframes ch-type { 0%, 100% { transform: translateY(-3px) rotate(0); } 50% { transform: translateY(4px) rotate(-6deg); } }
+@keyframes ch-sleep { 50% { transform: rotate(-7deg) translateY(2px); } }
+@keyframes ch-droop { 50% { transform: rotate(8deg); } }
+@keyframes ch-float { 0%, 100% { opacity: .3; transform: translate(0, 4px); } 50% { opacity: 1; transform: translate(3px, -5px); } }
+/* 앱의 모션 설정(html[data-motion])이 시스템 reduced-motion보다 우선한다. 값이 없을 때만 시스템 설정을 따른다. */
+@media (prefers-reduced-motion: reduce) { :root:not([data-motion="on"]) .ch, :root:not([data-motion="on"]) .ch * { animation: none !important; } }
+:root[data-motion="off"] .ch, :root[data-motion="off"] .ch * { animation: none !important; }
+.motion-toggle { margin-left: auto; min-height: 44px; padding: 8px 12px; border: 1px solid #455564; border-radius: 8px; background: #25313e; color: inherit; font-size: .8rem; }
+.motion-toggle[aria-pressed="true"] { border-color: var(--accent); }
+.ending-art { width: 96px; height: 96px; }
+.ending-art.silhouette { filter: brightness(0) opacity(.45); }
+.char-slot { display: flex; align-items: center; gap: 12px; margin: 6px 0 10px; font-size: .85rem; opacity: .85; }
+.char-slot .ch { width: 96px; height: 96px; flex: none; }
+
+.end-banner { margin: 14px 0; padding: 14px 16px; border: 1px solid rgba(255, 190, 120, .5); border-radius: 14px; background: rgba(255, 190, 120, .08); }
+.end-banner strong { display: block; margin-bottom: 4px; }
+.end-banner ul { margin: 6px 0 0; padding-left: 18px; }
+.ending-hero { display: flex; align-items: center; gap: 14px; margin: 12px 0; }
+.ref-note { margin: 6px 0 10px; font-size: .9rem; opacity: .85; }
+
+.dex-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); margin: 16px 0; }
+.dex-card { padding: 12px; border: 1px solid rgba(255, 255, 255, .15); border-radius: 14px; text-align: center; }
+.dex-card h3 { margin: 6px 0 2px; font-size: 1rem; }
+.dex-card p { margin: 2px 0; font-size: .82rem; opacity: .85; }
+.dex-card.locked { opacity: .8; border-style: dashed; }
+.dex-card .dex-tag { font-size: .72rem; opacity: .7; }
+
+.feed-section, .share-section { margin: 22px 0; }
+.feed-list { display: grid; gap: 8px; }
+.feed-card { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid rgba(255, 255, 255, .15); border-radius: 12px; }
+.feed-card .ch { width: 44px; height: 44px; flex: none; }
+.feed-card p { margin: 0; font-size: .85rem; }
+.feed-card strong { font-size: .95rem; }
+.example-badge { margin-left: 6px; padding: 1px 6px; border-radius: 999px; background: rgba(255, 255, 255, .15); font-size: .7rem; }
+.share-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.share-actions button { flex: 1 1 140px; }
+.job-ref { margin: 4px 0 10px; font-size: .88rem; opacity: .9; }
