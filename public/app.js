@@ -138,11 +138,11 @@ function showStart() {
   clearTimeout(gradeTimer); plain();
   app.innerHTML = `<section class="start-screen"><div class="eyebrow"><span class="status-dot"></span> CAMPUS LIFE SIMULATOR</div>
     <h1 tabindex="-1">컴공으로<br><span>살아남기<span class="cursor" aria-hidden="true">_</span></span></h1>
-    <p class="intro">3학년의 시작부터 졸업까지.<br>과제도, 연애도, 취업 준비도 내 선택대로.</p>
     <section class="hook" aria-label="신입 개발자 공고 변화"><p class="hook-main">신입 개발자 공고, 절반 넘게 줄었다. <strong>53.5%</strong></p>
       <p class="hook-basis">국내 한 대형 플랫폼 · 2022년 월평균 → 2025년 1월 신입 개발자 공고</p>
       <details class="hook-details"><summary>기준·출처</summary><p class="hook-meta">53.5% · 국내 한 플랫폼 신입 개발자 공고 · 2022 월평균 → 2025.01 · 2026-10-20 · <a href="https://korean-labor-market-after-ai.vercel.app/" target="_blank" rel="noopener noreferrer">원문</a></p><p class="hook-meta">약 65% · SignalFire 추적 주요 테크기업 신졸·초급 채용 · 2019 대비 · 2026-06-22 · <a href="https://www.signalfire.com/blog/signalfire-state-of-talent-report-2026" target="_blank" rel="noopener noreferrer">원문</a></p></details>
       <p class="hook-promise">게임 속 경험에서, 현실의 진로 탐색으로.</p></section>
+    <p class="intro">3학년의 시작부터 졸업까지.<br>과제도, 연애도, 취업 준비도 내 선택대로.</p>
     <div class="home-actions"><div><button class="primary" id="setup-button">3학년 시작하기 <span aria-hidden="true">→</span></button><p>4학기, 8번의 선택으로 나만의 대학 생활과 이력서를 만들어요.</p></div><div class="bonus-action"><button class="secondary instant-button" id="instant-button">예시 이력서 먼저 보기 <span aria-hidden="true">↗</span></button><p>예시 이력서와 추천 직무, 채용공고를 먼저 구경할 수 있어요.</p></div></div>
     <button class="text-button dex-open" id="dex-button">엔딩 도감 보기</button>
     ${participationPanel()}<p class="local-notice">${recording ? '방문·플레이 흐름을 기록해요.' : '미리보기 · 현재는 체험 기록과 의견을 저장할 수 없어요.'}</p></section>`;
@@ -195,10 +195,12 @@ function showInstant() {
   const index = Number.isSafeInteger(raw) && raw >= 0 ? raw % EXAMPLES.length : 0;
   writeLocal('swai.example', (index + 1) % EXAMPLES.length);
   state = { ...createExample(content, EXAMPLES[index]), runId: makeId() }; track('instant_start');
-  app.innerHTML = '<section class="instant-loading"><p class="eyebrow">PREVIEW</p><h1 tabindex="-1">예시 대학 생활을<br>준비하고 있어요</h1><p id="instant-status" role="status">3학년 1학기 실행중…</p><div class="loading-track"><span></span></div></section>'; focusHeading();
+  app.innerHTML = '<section class="instant-loading"><p class="eyebrow">PREVIEW</p><h1 tabindex="-1">예시 대학 생활을<br>준비하고 있어요</h1><p id="instant-status" role="status">3학년 1학기 실행중…</p><div class="loading-track" id="instant-progress" role="progressbar" aria-label="예시 준비 진행률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="25" aria-valuetext="25%"><span style="width:25%"></span></div></section>'; focusHeading();
   let term = 0;
+  const step = pct => { const bar = document.querySelector('#instant-progress'); if (!bar) return; bar.setAttribute('aria-valuenow', pct); bar.setAttribute('aria-valuetext', pct + '%'); bar.firstElementChild.style.width = pct + '%'; };
   instantTimer = setInterval(() => {
     term++;
+    step(Math.min(100, Math.round((term + 1) * 100 / content.semesters.length)));
     if (term === content.semesters.length) { clearInterval(instantTimer); track('instant_view'); showResult(); focusHeading(); }
     else document.querySelector('#instant-status').textContent = semesterLabel(content.semesters[term]) + ' 실행중…';
   }, 1000); // 모션 설정과 무관하게 4학기 × 1초 = 4초
@@ -301,7 +303,7 @@ function jobsFor(career) {
 }
 function jobsInner(career) {
   const { jobs, note } = jobsFor(career);
-  return `<div class="section-heading"><h2 id="jobs-title">참고 공고</h2><span>${jobs.length} REFERENCES</span></div>${note ? `<p class="job-ref">${escape(note)}</p>` : ''}${jobs.map(job => `<a class="job-card" href="${escape(job.url)}" target="_blank" rel="noopener noreferrer" data-job="${escape(job.id)}"><div class="job-top"><span class="job-company"><span class="job-mark" aria-hidden="true">${escape([...job.company][0] || '')}</span>${escape(job.company)}</span><span class="badge">${escape(job.conditions[0])}</span></div><h3>${escape(job.title)}</h3><p>${escape(job.description)}</p><p class="job-conditions">${escape(job.conditions.slice(1).join(' · '))}</p><p class="job-date">${escape(job.deadlineLabel)} · ${escape(job.checkedAt)} 확인</p><span class="job-link">공고 원문 보기 <span aria-hidden="true">↗</span></span></a>`).join('')}<p class="muted jobs-note">11월 초에 확인한 기존 공고를 참고용으로 보여드려요. 지금 모집 중인 공고가 아닐 수 있으니 접수 여부와 조건은 원문에서 확인해주세요.</p>`;
+  return `<div class="section-heading"><h2 id="jobs-title">실제 채용공고</h2><span>${jobs.length}개</span></div>${note ? `<p class="job-ref">${escape(note)}</p>` : ''}${jobs.map(job => `<a class="job-card" href="${escape(job.url)}" target="_blank" rel="noopener noreferrer" data-job="${escape(job.id)}"><div class="job-top"><span class="job-company">${escape(job.company)}</span><span class="badge">${escape(job.conditions[0])}</span></div><h3>${escape(job.title)}</h3><p>${escape(job.description)}</p><p class="job-conditions">${escape(job.conditions.slice(1).join(' · '))}</p><p class="job-date">${escape(job.deadlineLabel)} · ${escape(job.checkedAt)} 확인</p><span class="job-link">공고 원문 보기 <span aria-hidden="true">↗</span></span></a>`).join('')}<p class="muted jobs-note">11월 초에 확인한 기존 공고를 참고용으로 보여드려요. 지금 모집 중인 공고가 아닐 수 있으니 접수 여부와 조건은 원문에서 확인해주세요.</p>`;
 }
 // 비동기 응답은 지금 화면의 같은 run 영역에만 반영한다. 전체 결과 화면은 다시 그리지 않는다.
 function refreshJobs() {
@@ -311,7 +313,7 @@ function refreshJobs() {
 async function loadJobs() {
   if (remoteJobs || jobsLoading || Date.now() - jobsFailedAt < 30000) return;
   jobsLoading = true;
-  try { const jobs = await remote.listJobs(); if (jobs.length) { remoteJobs = jobs; refreshJobs(); } else jobsFailedAt = Date.now(); }
+  try { const jobs = await remote.listJobs(); if (jobs.length) { remoteJobs = jobs; refreshJobs(); refreshFeed(); } else jobsFailedAt = Date.now(); }
   catch { jobsFailedAt = Date.now(); }
   finally { jobsLoading = false; }
 }
@@ -322,13 +324,21 @@ const FEED_NOTE = {
   empty: '아직 공개된 결과가 없어 예시 카드를 보여드려요. 실제 사람의 기록이 아니에요.',
   failed: '공개된 결과를 불러오지 못해 예시 카드를 보여드려요. 실제 사람의 기록이 아니에요.'
 };
+// 엔딩에 연결된 대표 공고 1개(이미 받은 공고·기존 공고 재사용). 사용자가 고르거나 지원한 공고가 아니다.
+function feedJob(endingId) {
+  const job = jobsFor(careerById(endingId)).jobs[0];
+  let href = '';
+  try { const url = new URL(job?.url); if (url.protocol === 'https:' || url.protocol === 'http:') href = url.href; } catch { /* 링크 없음 */ }
+  if (!job || !href) return '<p class="feed-job muted">연결된 공고가 아직 없어요.</p>';
+  return `<p class="feed-job"><span>연결 공고</span><a href="${escape(href)}" target="_blank" rel="noopener noreferrer"><strong>${escape(job.company)}</strong> ${escape(job.title)} ↗</a></p>`;
+}
 function feedInner(career) {
   const real = feedStatus === 'ok';
   const cards = real
-    ? remoteFeed.map(item => { const ending = careerById(item.ending); return `<div class="feed-card">${endingSvg(item.ending, ending.color)}<div><p><strong>${escape(item.name)}</strong></p><p>${escape(ending.label)}</p><p>${escape(item.summary || '남긴 경험이 아직 없어요')}</p></div></div>`; }).join('')
+    ? remoteFeed.map(item => { const ending = careerById(item.ending); return `<div class="feed-card">${endingSvg(item.ending, ending.color)}<div><p><strong>${escape(item.name)}</strong></p><p>${escape(ending.label)}</p>${feedJob(item.ending)}</div></div>`; }).join('')
     : content.feedExamples.filter(item => item.ending !== career.id).slice(0, 3).map(item => {
       const ending = careerById(item.ending);
-      return `<div class="feed-card">${endingSvg(item.ending, ending.color)}<div><p><strong>${escape(item.name)}</strong><span class="example-badge">예시</span></p><p>${escape(ending.label)}</p><p>${escape(item.text)}</p></div></div>`;
+      return `<div class="feed-card">${endingSvg(item.ending, ending.color)}<div><p><strong>${escape(item.name)}</strong><span class="example-badge">예시</span></p><p>${escape(ending.label)}</p>${feedJob(item.ending)}</div></div>`;
     }).join('');
   return `<div class="section-heading"><h2 id="feed-title">다른 사람의 결과</h2><span>${real ? 'LATEST' : 'EXAMPLES'}</span></div><div class="feed-list">${cards}</div><p class="muted jobs-note">${FEED_NOTE[feedStatus]}</p>`;
 }
@@ -402,7 +412,7 @@ function showResult(restoreScroll) {
   app.innerHTML = `<section class="result-screen"><p class="eyebrow">MY NEXT CHAPTER</p><div class="graduation-heading"><h1 tabindex="-1">${instant ? '미리 만나보는<br>예시 이력서' : early ? '이야기가<br>일찍 끝났어요.' : '대학 생활이<br>한 장의 이력서가 되었어요.'}</h1><p class="muted">${instant ? '미리 준비한 캐릭터의 예시예요. 직접 선택하면 다른 기록이 남아요.' : early ? `${nameLabel()}의 ${state.history.length}번의 선택은 그대로 남았어요.` : `8번의 선택으로 남긴 ${nameLabel()}의 기록`}</p></div>
     <article class="resume" aria-labelledby="resume-title"><div class="resume-top"><div><p class="resume-kicker">CURRICULUM VITAE</p><h2 id="resume-title">${nameLabel()}</h2><p>컴퓨터공학 전공 · ${early ? '재학 중' : '졸업'}</p></div><span class="resume-seal">${early ? 'TO BE<br>CONTINUED' : 'CLASS<br>COMPLETE'}</span></div>
     <section class="resume-section"><h3>학력</h3><div class="resume-education"><div><strong>${early ? '컴퓨터공학과 재학' : '컴퓨터공학 학사'}</strong><p>${early ? `${semesterLabel(lastEntry)}까지 진행` : '4학년 2학기 수료'}</p></div><div class="resume-gpa"><strong>${gpaLabel(state.gpa)}</strong><span> / ${MAX_GPA}</span></div></div>${gradeChart()}</section>
-    <section class="resume-section"><h3>경험 · 프로젝트</h3>${state.experiences.length ? state.experiences.map(item => `<p class="resume-experience"><span>${item.year}-${item.semester}</span><strong>${escape(item.title)}</strong><small>${escape(item.type)}</small></p>`).join('') : '<p>아직 등록한 경험이 없어요.</p>'}</section><p class="resume-footnote">실제로 고른 경험만 담았어요</p></article>
+    <section class="resume-section"><h3>경험 · 프로젝트</h3>${state.experiences.length ? state.experiences.map(item => `<div class="resume-experience"><p class="exp-meta">${item.year}-${item.semester} · ${escape(item.type)}</p><h4>${escape(item.title)}</h4>${item.detail ? `<p class="exp-detail">${escape(item.detail)}</p>` : ''}</div>`).join('') : '<p>아직 등록한 경험이 없어요.</p>'}</section><p class="resume-footnote">실제로 고른 경험만 담았어요</p></article>
     <details class="history"><summary>내 선택과 생활 보기 <span>${state.history.length}개의 순간</span></summary>${statsPanel()}<ol>${state.history.map(entry => `<li><span>${entry.year}-${entry.semester}</span><p>${escape(entry.label)}</p></li>`).join('')}</ol></details>
     <section class="career-card"><p class="eyebrow">${career.kind === 'job' ? 'CAREER PATH' : 'EARLY ENDING'}</p><h2>${career.kind === 'job' ? '졸업 후 닮은 캐릭터' : '이번 이야기의 끝'}</h2><div class="ending-hero">${endingSvg(career.id, career.color, false, gender())}<div><p class="career-family">${escape(career.label)}</p><h3>${escape(career.title)}</h3></div></div><div class="career-field"><span>${career.kind === 'job' ? '함께 탐색할 취업 분야' : '엔딩 조건'}</span><strong>${escape(career.field)}</strong>${early ? `<p class="end-reasons">${state.end.reasons.map(id => `${escape(statLabel(id))} 0`).join(' / ')}</p>` : ''}${early && state.end.reasons.length > 1 ? '<p class="ref-note">동시에 0이 되어 돈 → 체력 → 멘탈 순서로 대표 엔딩을 정했어요.</p>' : ''}</div><p>${escape(career.description)}</p><p class="career-notice">${career.kind === 'job' ? '선택한 경험과 닮은 캐릭터의 후일담이에요. 적성 검사나 합격을 보증하지 않아요.' : '쌓은 경험은 사라지지 않아요. 아래 참고 직무와 공고도 그대로 살펴볼 수 있어요.'}</p></section>
     <section class="jobs" id="jobs-section" data-run="${escape(state.runId)}" aria-labelledby="jobs-title">${jobsInner(career)}</section>
