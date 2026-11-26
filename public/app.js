@@ -321,7 +321,7 @@ async function loadJobs() {
 const FEED_NOTE = {
   ok: '공개 버튼을 누른 사람들의 최근 결과예요.',
   loading: '다른 참여자의 결과를 불러오는 중이라 예시 카드를 먼저 보여드려요. 실제 사람의 기록이 아니에요.',
-  empty: '아직 공개된 결과가 없어 예시 카드를 보여드려요. 실제 사람의 기록이 아니에요.',
+  empty: '',
   failed: '공개된 결과를 불러오지 못해 예시 카드를 보여드려요. 실제 사람의 기록이 아니에요.'
 };
 // 엔딩에 연결된 대표 공고 1개(이미 받은 공고·기존 공고 재사용). 사용자가 고르거나 지원한 공고가 아니다.
@@ -330,7 +330,7 @@ function feedJob(endingId) {
   let href = '';
   try { const url = new URL(job?.url); if (url.protocol === 'https:' || url.protocol === 'http:') href = url.href; } catch { /* 링크 없음 */ }
   if (!job || !href) return '<p class="feed-job muted">연결된 공고가 아직 없어요.</p>';
-  return `<div class="feed-job"><span class="feed-job-label">연결 공고</span><a href="${escape(href)}" target="_blank" rel="noopener noreferrer"><strong>${escape(job.company)}</strong><span class="feed-job-title">${escape(job.title)}</span><span class="feed-job-arrow" aria-hidden="true">↗</span></a></div>`;
+  return `<div class="feed-job"><a href="${escape(href)}" target="_blank" rel="noopener noreferrer"><strong>${escape(job.company)}</strong><span class="feed-job-title">${escape(job.title)}</span><span class="feed-job-arrow" aria-hidden="true">↗</span></a></div>`;
 }
 function feedInner(career) {
   const real = feedStatus === 'ok';
@@ -340,7 +340,7 @@ function feedInner(career) {
       const ending = careerById(item.ending);
       return `<div class="feed-card">${endingSvg(item.ending, ending.color)}<div class="feed-body"><p class="feed-name"><strong>${escape(item.name)}</strong><span class="example-badge">예시</span></p><p class="feed-role">${escape(ending.label)}</p>${feedJob(item.ending)}</div></div>`;
     }).join('');
-  return `<div class="section-heading"><h2 id="feed-title">다른 사람의 결과</h2><span>${real ? 'LATEST' : 'EXAMPLES'}</span></div><div class="feed-list">${cards}</div><p class="muted jobs-note">${FEED_NOTE[feedStatus]}</p>`;
+  return `<div class="section-heading"><h2 id="feed-title">다른 사람의 결과</h2><span>${real ? 'LATEST' : 'EXAMPLES'}</span></div><div class="feed-list">${cards}</div>${FEED_NOTE[feedStatus] ? `<p class="muted jobs-note">${FEED_NOTE[feedStatus]}</p>` : ''}`;
 }
 function refreshFeed() {
   const live = document.querySelector('#feed-live');
@@ -357,7 +357,7 @@ async function loadFeed() {
 }
 
 function publishBox() {
-  if (state.mode === 'instant') return '<div class="publish-box" id="publish-box"><p class="muted jobs-note">예시 결과는 공개할 수 없어요. 직접 플레이한 결과만 공개할 수 있어요.</p></div>';
+  if (state.mode === 'instant') return '';
   return `<div class="publish-box" id="publish-box" data-run="${escape(state.runId)}"><button class="secondary" id="publish-button" type="button">내 결과 공개하기</button><p class="muted jobs-note">누르면 캐릭터 이름, 결과 직무, 경험 요약이 다른 사람에게 보여요. 의견·이메일·전체 선택 기록은 보내지 않아요. 공개 뒤에는 이 화면에서 지울 수 없고, 누르기 전에는 아무것도 공개 저장하지 않아요.</p><p id="publish-status" class="form-status" role="status"></p></div>`;
 }
 function syncPublish(runId) {
