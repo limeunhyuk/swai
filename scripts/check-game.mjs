@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { INITIAL_GPA, MAX_GPA, createGame, choose, advance, rollGrade, currentScene, resultCareer, createExample, leadingJob, pickScenes, slotCandidates } from '../public/game.js';
+import { INITIAL_GPA, MAX_GPA, createGame, choose, advance, rollGrade, currentScene, resultCareer, createExample, leadingJob, pickScenes, slotCandidates, availableChoices } from '../public/game.js';
 const content = JSON.parse(await readFile(new URL('../public/content.json', import.meta.url), 'utf8'));
 const JOBS = ['ai', 'game', 'recommend', 'security', 'sre', 'public'], EARLY = ['rider', 'leave', 'rest'];
 const STUDY = ['study', 'making', 'teamwork', 'inquiry'], LIFE = ['money', 'stamina', 'mental'];
@@ -12,7 +12,7 @@ await section('content', () => {
   assert.deepEqual(content.careers.map(item => item.id), [...JOBS, ...EARLY]);
   assert.equal(INITIAL_GPA, 3.5); assert.equal(MAX_GPA, 4.3);
   assert.deepEqual(content.stats.map(stat => stat.id), [...STUDY, ...LIFE], '공부4+생활3, 총 7스탯');
-  for (const stat of content.stats) assert.deepEqual([stat.initial, stat.min, stat.max], [LIFE.includes(stat.id) ? 5 : 0, 0, 10]);
+  for (const stat of content.stats) assert.deepEqual([stat.initial, stat.min, stat.max], [stat.id === 'stamina' ? 6 : LIFE.includes(stat.id) ? 5 : 0, 0, 10]);
   for (const [names, expected] of [[{}, '김컴공'], [{ surname: '박' }, '박컴공'], [{ givenName: '민수' }, '김민수'], [{ surname: ' ', givenName: ' ' }, '김컴공']]) assert.equal(createGame(content, names).profile.name, expected);
   // 16사건/48선택, 학기별 진로·일상 각 두 후보
   assert.equal(content.scenes.length, 16);
@@ -60,6 +60,16 @@ await section('rules', () => {
   const mental = synth({ mental: 1 }, { mental: -1 });
   assert.equal(mental.end.ending, 'rest'); assert.equal(advance(content, mental).screen, 'result', '조기 종료는 학점 룰렛 생략');
   assert.equal(synth({}, { money: -1 }).end, null); assert.equal(synth({ study: 0 }, { study: -1 }).end, null, '공부 0은 엔딩 조건이 아님');
+  // 회복 선택: 모든 기존 선택이 치명적일 때만 보이고, 생존하며 점수·경험 보상이 없다. 선택 뒤에도 보존되고 원래 위험 선택은 그대로 0 엔딩이다.
+  const trap = createGame(content, {}, () => 0.5); trap.stats = { ...trap.stats, money: 1, stamina: 1, mental: 1 };
+  trap.scenes[0] = { ...trap.scenes[0], choices: [{ id: 'a', label: 'a', effects: { money: -1 }, feedback: 'a' }, { id: 'b', label: 'b', effects: { stamina: -1 }, feedback: 'b' }, { id: 'c', label: 'c', effects: { mental: -1 }, feedback: 'c' }] };
+  assert.deepEqual(availableChoices(content, trap).map(item => item.id), ['a', 'b', 'c', 'rest_skip']);
+  assert.equal(choose(content, trap, 'a').end.ending, 'rider', '원래 위험 선택은 여전히 0 엔딩');
+  const rested = choose(content, trap, 'rest_skip');
+  assert.equal(rested.end, null); assert.deepEqual([rested.stats.money, rested.stats.stamina, rested.stats.mental], [1, 2, 2]);
+  assert.deepEqual(STUDY.map(id => rested.stats[id]), [0, 0, 0, 0]); assert.equal(rested.experiences.length, 0); assert.equal(rested.sceneIndex, 0);
+  assert(availableChoices(content, rested).some(item => item.id === 'rest_skip'), '선택 뒤에도 고른 선택 보존'); assert.equal(rested.history.at(-1).choiceId, 'rest_skip');
+  assert.equal(availableChoices(content, createGame(content, {}, () => 0.5)).length, 3, '평소에는 회복 선택이 보이지 않음');
   const experience = jobs => ({ experiences: jobs.map(job => ({ job })) });
   assert.equal(leadingJob(experience(['ai', 'sre', 'ai', 'sre'])), 'sre'); assert.equal(leadingJob(experience(['sre', 'ai', 'ai'])), 'ai'); assert.equal(leadingJob(experience(['ai', 'game'])), 'game');
   // 학점 룰렛은 학업·탐구를 조금 반영하되 직무 판정은 experiences만 본다.

@@ -8,7 +8,7 @@
     { "id": "teamwork", "label": "협업", "group": "공부", "initial": 0, "min": 0, "max": 10 },
     { "id": "inquiry", "label": "탐구", "group": "공부", "initial": 0, "min": 0, "max": 10 },
     { "id": "money", "label": "돈", "group": "생활", "initial": 5, "min": 0, "max": 10 },
-    { "id": "stamina", "label": "체력", "group": "생활", "initial": 5, "min": 0, "max": 10 },
+    { "id": "stamina", "label": "체력", "group": "생활", "initial": 6, "min": 0, "max": 10 },
     { "id": "mental", "label": "멘탈", "group": "생활", "initial": 5, "min": 0, "max": 10 }
   ],
   "semesters": [

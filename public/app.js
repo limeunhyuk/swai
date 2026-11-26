@@ -1,10 +1,46 @@
-import { INITIAL_GPA, MAX_GPA, createGame, choose, advance, rollGrade, currentScene, resultCareer, createExample, leadingJob, allEffects } from './game.js';
+import { INITIAL_GPA, MAX_GPA, createGame, choose, advance, rollGrade, currentScene, resultCareer, createExample, leadingJob, allEffects, availableChoices } from './game.js';
 import { createTracker, readLocal, writeLocal, makeId } from './tracking.js';
-import { characterSvg, stageSvg, endingSvg, endingInner } from './character.js';
+import { characterSvg, stageSvg, stageLabel, endingSvg, endingInner } from './character.js';
 
 const app = document.querySelector('#app');
 let content, state, tracker, recording = false;
 let instantTimer, gradeTimer, noteOpen = '';
+// 실행(run)별 피드백 입력·전송 상태. 도감 왕복·결과 재렌더에도 메모리에만 유지하며 저장·자동 재전송은 없다.
+const feedbackRuns = new Map();
+const runFeedback = id => { if (!feedbackRuns.has(id)) feedbackRuns.set(id, { text: '', email: '', pending: null, sending: false, message: '' }); return feedbackRuns.get(id); };
+function syncFeedback(runId) {
+  const form = document.querySelector('#feedback-form'); if (!form || form.dataset.run !== runId) return;
+  const run = runFeedback(runId), textarea = form.querySelector('#feedback-text'), email = form.querySelector('#feedback-email');
+  textarea.value = run.text; email.value = run.email; textarea.disabled = email.disabled = form.querySelector('#send-feedback').disabled = run.sending;
+  document.querySelector('#character-count').textContent = textarea.value.length;
+  document.querySelector('#feedback-status').textContent = run.message || '의견이나 이메일 중 하나만 남겨도 괜찮아요.';
+}
+
+// 브라우저 기록: 결과·도감만 최소 스냅샷으로 history.state에 둔다. 게임 선택마다 항목을 쌓지 않고, 뒤로가기를 막지 않는다.
+const plain = () => { if (history.state) history.replaceState(null, ''); };
+const snapshot = () => ({
+  view: 'result', scroll: 0, mode: state.mode, runId: state.runId, profile: state.profile, gender: gender(), scenes: state.scenes.map(scene => scene.id), stats: state.stats, end: state.end,
+  history: state.history, experiences: state.experiences, grades: state.grades, gpa: state.gpa, careerId: state.career.id
+});
+const saveScroll = () => { if (history.state?.view === 'result') history.replaceState({ ...history.state, scroll: Math.round(scrollY) }, ''); };
+function restoreState(snap) {
+  const scenes = snap.scenes?.map(id => content.scenes.find(scene => scene.id === id));
+  const career = careerById(snap.careerId);
+  if (!career || !scenes?.length || scenes.some(scene => !scene) || !snap.stats || !Array.isArray(snap.history)) return false;
+  clearInterval(instantTimer); clearTimeout(gradeTimer);
+  profile = { ...profile, gender: snap.gender === 'f' ? 'f' : 'm' };
+  state = { screen: 'result', sceneIndex: scenes.length - 1, selected: true, mode: snap.mode, runId: snap.runId, profile: snap.profile, scenes, stats: snap.stats, end: snap.end, history: snap.history, experiences: snap.experiences || [], grades: snap.grades || [], gpa: snap.gpa, career };
+  return true;
+}
+// 기록 항목(history.state)에 맞는 화면을 다시 그린다. 완주·도감 획득·룰렛 등 진행 로직은 다시 실행하지 않는다.
+function showFromHistory() {
+  const saved = history.state;
+  if (saved?.view === 'result' && restoreState(saved)) { showResult(saved.scroll || 0); return; }
+  if (saved?.view === 'dex') { showDex(); return; }
+  showStart();
+}
+window.addEventListener('popstate', () => { if (content) showFromHistory(); });
+window.addEventListener('pagehide', saveScroll);
 app.addEventListener('click', event => {
   const chip = event.target.closest('.note-chip'); if (!chip) return;
   noteOpen = noteOpen === chip.dataset.note ? '' : chip.dataset.note;
@@ -83,33 +119,45 @@ function statsPanel(changes = {}) {
 
 function showStart() {
   clearInterval(instantTimer);
-  clearTimeout(gradeTimer);
+  clearTimeout(gradeTimer); plain();
   app.innerHTML = `<section class="start-screen"><div class="eyebrow"><span class="status-dot"></span> CAMPUS LIFE SIMULATOR</div>
     <h1 tabindex="-1">컴공으로<br><span>살아남기<span class="cursor" aria-hidden="true">_</span></span></h1>
     <p class="intro">3학년의 시작부터 졸업까지.<br>과제도, 연애도, 취업 준비도 내 선택대로.</p>
     <section class="hook" aria-label="신입 개발자 공고 변화"><p class="hook-main">신입 개발자 공고, 절반 넘게 줄었다. <strong>53.5%</strong></p>
       <p class="hook-basis">국내 한 대형 플랫폼 · 2022년 월평균 → 2025년 1월 신입 개발자 공고</p>
-      <details class="hook-details"><summary>기준·출처 보기</summary><p class="hook-meta">53.5%: 국내 한 대형 플랫폼의 신입 개발자 공고 지수 100 → 46.5(2022년 월평균 대비 2025년 1월). 채용 인원이나 전체 기업의 감소율은 아니에요. 2026-10-20 공표 · <a href="https://korean-labor-market-after-ai.vercel.app/" target="_blank" rel="noopener noreferrer">언더스코어×PD수첩</a> · <a href="https://enews.imbc.com/M/Detail/521798" target="_blank" rel="noopener noreferrer">MBC 소개</a></p><p class="hook-meta">약 65%: SignalFire가 추적한 주요 테크기업의 신졸·초급 채용(2019년 대비). 모든 기업·전체 개발자 통계는 아니에요. 2026-06-22 보고서 · <a href="https://www.signalfire.com/blog/signalfire-state-of-talent-report-2026" target="_blank" rel="noopener noreferrer">SignalFire 보고서</a></p></details>
+      <details class="hook-details"><summary>기준·출처</summary><p class="hook-meta">53.5% · 국내 한 플랫폼 신입 개발자 공고 · 2022 월평균 → 2025.01 · 2026-10-20 · <a href="https://korean-labor-market-after-ai.vercel.app/" target="_blank" rel="noopener noreferrer">원문</a></p><p class="hook-meta">약 65% · SignalFire 추적 주요 테크기업 신졸·초급 채용 · 2019 대비 · 2026-06-22 · <a href="https://www.signalfire.com/blog/signalfire-state-of-talent-report-2026" target="_blank" rel="noopener noreferrer">원문</a></p></details>
       <p class="hook-promise">게임 속 경험에서, 현실의 진로 탐색으로.</p></section>
     <div class="home-actions"><div><button class="primary" id="setup-button">3학년 시작하기 <span aria-hidden="true">→</span></button><p>4학기, 8번의 선택으로 나만의 대학 생활과 이력서를 만들어요.</p></div><div class="bonus-action"><button class="secondary instant-button" id="instant-button">예시 이력서 먼저 보기 <span aria-hidden="true">↗</span></button><p>예시 이력서와 추천 직무, 채용공고를 먼저 구경할 수 있어요.</p></div></div>
-    <button class="text-button" id="dex-button">엔딩 도감 보기</button>
+    <button class="text-button dex-open" id="dex-button">엔딩 도감 보기</button>
     ${participationPanel()}<p class="local-notice">${recording ? '방문·플레이 흐름을 기록해요.' : '미리보기 · 현재는 체험 기록과 의견을 저장할 수 없어요.'}</p></section>`;
   document.querySelector('#instant-button').addEventListener('click', showInstant);
   document.querySelector('#setup-button').addEventListener('click', () => { showSetup(); focusHeading(); });
-  document.querySelector('#dex-button').addEventListener('click', () => { showDex(); focusHeading(); });
+  document.querySelector('#dex-button').addEventListener('click', openDex);
   loadParticipation();
 }
 
+// 도감은 현재 화면(홈/결과) 위에 기록 항목 하나만 추가한다. 돌아가기는 브라우저 뒤로가기와 같다.
+function openDex() {
+  saveScroll();
+  history.pushState({ view: 'dex' }, '');
+  showDex(); focusHeading();
+}
+
 function showDex() {
-  clearInterval(instantTimer);
+  clearInterval(instantTimer); clearTimeout(gradeTimer);
   const found = readList('swai.dex');
+  const tag = item => `<span class="dex-tag">${item.kind === 'job' ? '직무 엔딩' : '조기 엔딩'}</span>`;
   app.innerHTML = `<section class="start-screen"><p class="eyebrow">ENDING DEX</p><h1 tabindex="-1">엔딩 도감</h1><p class="muted">${found.filter(id => careerById(id)).length} / ${content.careers.length}개 발견 · 이 브라우저에만 저장돼요. 브라우저 데이터를 지우면 사라지고 다른 기기와는 이어지지 않아요.</p><div class="dex-grid">${content.careers.map(item => found.includes(item.id)
-    ? `<article class="dex-card">${endingSvg(item.id, item.color, false, gender())}<h3>${escape(item.label)}</h3><p>${escape(item.line)}</p><span class="dex-tag">${item.kind === 'job' ? '직무 엔딩' : '조기 엔딩'}</span></article>`
-    : `<article class="dex-card locked">${endingSvg(item.id, item.color, true, gender())}<h3>???</h3><p>${escape(item.hint)}</p></article>`).join('')}</div><button class="text-button" id="home-button">처음으로</button></section>`;
-  document.querySelector('#home-button').addEventListener('click', () => { showStart(); focusHeading(); });
+    ? `<article class="dex-card">${endingSvg(item.id, item.color, false, gender())}<h3>${escape(item.label)}</h3>${tag(item)}</article>`
+    : `<article class="dex-card locked">${endingSvg(item.id, item.color, true, gender())}<h3>???</h3>${tag(item)}</article>`).join('')}</div><button class="text-button" id="home-button">돌아가기</button></section>`;
+  document.querySelector('#home-button').addEventListener('click', () => {
+    // 도감 항목이 이 앱에서 열린 경우 뒤로 가서 홈/결과를 복원한다. 직접 열린 항목이면 홈으로 간다.
+    if (history.state?.view === 'dex' && history.length > 1) history.back(); else { showStart(); focusHeading(); }
+  });
 }
 
 function showSetup() {
+  plain();
   app.innerHTML = `<section class="start-screen"><p class="eyebrow">MY CAMPUS LIFE</p><h1 tabindex="-1">나의 3학년 시작</h1><form id="profile-form" class="setup-card"><h2>이름을 정해주세요</h2><div class="name-fields"><div><label class="field-label" for="surname">성 <span>선택</span></label><input id="surname" name="surname" maxlength="12" placeholder="김" value="${escape(profile.surname)}" autocomplete="off"></div><div><label class="field-label" for="given-name">이름 <span>선택</span></label><input id="given-name" name="givenName" maxlength="20" placeholder="컴공" value="${escape(profile.givenName)}" autocomplete="off"></div></div><p class="field-note">비워둔 칸은 ‘김’과 ‘컴공’으로 채워져요.</p><fieldset class="character-pick"><legend>캐릭터</legend><div class="gender-options"><label class="gender-option"><input type="radio" name="gender" value="m" ${profile.gender !== 'f' ? 'checked' : ''}><span>남</span></label><label class="gender-option"><input type="radio" name="gender" value="f" ${profile.gender === 'f' ? 'checked' : ''}><span>여</span></label></div></fieldset><div class="starting-grade"><div><span>지금까지의 누적 학점</span><strong>${gpaLabel(INITIAL_GPA)} <small>/ ${MAX_GPA}</small></strong></div><p>1~2학년을 마쳤어요.<br>이제 3학년 1학기를 시작해요.</p></div><button class="primary" id="start-button">3학년 시작하기 <span aria-hidden="true">→</span></button></form><button class="text-button" id="home-button">처음으로</button></section>`;
   document.querySelector('#home-button').addEventListener('click', () => { showStart(); focusHeading(); });
   document.querySelectorAll('input[name="gender"]').forEach(input => input.addEventListener('change', () => { profile = { ...profile, gender: input.value }; }));
@@ -125,6 +173,7 @@ function showSetup() {
 
 function showInstant() {
   if (document.querySelector('#instant-status')) return;
+  plain();
   // 예시는 노출 이력·도감에 반영하지 않는다.
   const raw = Number(readLocal('swai.example', '0'));
   const index = Number.isSafeInteger(raw) && raw >= 0 ? raw % EXAMPLES.length : 0;
@@ -155,24 +204,22 @@ function gradeChart() {
 }
 
 function showPlay() {
+  plain();
   const scene = currentScene(content, state), entry = state.selected ? state.history.at(-1) : undefined;
-  const selected = entry && scene.choices.find(choice => choice.id === entry.choiceId);
+  const choices = availableChoices(content, state);
+  const selected = entry && choices.find(choice => choice.id === entry.choiceId);
   const termEnd = (state.sceneIndex + 1) % 2 === 0;
   if (state.mode === 'game' && !state.selected) markSeen(state.sceneIndex, scene.id);
   const pose = !state.selected ? 'idle' : scene.kind === '진로' ? 'focus' : 'rest';
   const poseLabel = { idle: '잠깐 생각 중', focus: '집중해서 하는 중', rest: '숨을 돌리는 중' }[pose];
-  app.innerHTML = `<section class="play-screen"><div class="stage" id="stage">${stageSvg()}<div class="stage-actor">${characterSvg(pose, undefined, gender())}</div><button type="button" class="motion-toggle" id="motion-toggle" aria-pressed="${motionOn()}">${motionOn() ? '모션 끄기' : '모션 켜기'}</button></div><p class="stage-caption">${semesterLabel(scene)} 캠퍼스 · ${poseLabel}</p><div class="player-line"><span class="mini-profile"><span aria-hidden="true">&lt;/&gt;</span>${nameLabel()}</span><span>${escape(profileLabel())}</span></div>
+  app.innerHTML = `<section class="play-screen"><div class="stage" id="stage">${stageSvg(scene)}<div class="stage-actor">${characterSvg(pose, undefined, gender())}</div></div><p class="stage-caption">${semesterLabel(scene)} ${stageLabel(scene)} · ${poseLabel}</p><div class="player-line"><span class="mini-profile"><span aria-hidden="true">&lt;/&gt;</span>${nameLabel()}</span><span>${escape(profileLabel())}</span></div>
     <div class="semester-heading"><div><p class="eyebrow">MY CAMPUS LIFE</p><h1 tabindex="-1">${semesterLabel(scene)}</h1></div><span class="step-count"><strong>${state.sceneIndex % 2 + 1}</strong> / 2</span></div>
     <div class="semester-track" aria-label="총 8번 중 ${state.history.length}번 선택 완료">${state.scenes.map((item, index) => `<span class="${index < state.history.length ? 'done' : ''} ${index === state.sceneIndex ? 'current' : ''}"></span>`).join('')}</div>
     <div class="gpa-strip"><span>누적 학점 <strong>${gpaLabel(state.gpa)}</strong> / ${MAX_GPA}</span><span>쌓은 경험 ${state.experiences.length}개</span></div>${statsPanel(entry?.changes)}    <section class="scene-card" aria-labelledby="scene-title"><div class="scene-meta"><span class="badge">${escape(scene.kind)}</span><span>EPISODE ${String(state.sceneIndex + 1).padStart(2, '0')}</span></div><h2 id="scene-title">${escape(scene.title)}</h2><p class="scene-text">${escape(scene.prompt)}</p><p class="scene-hint">${state.selected ? '나의 선택이 대학 생활에 남았어요.' : '이 상황에서 나는 어떻게 할까?'}</p>
-    <div class="choices">${scene.choices.map((choice, index) => `<button class="choice ${choice.id === selected?.id ? 'is-selected' : ''}" data-choice="${choice.id}" ${state.selected ? 'disabled' : ''}><span class="choice-letter" aria-hidden="true">${choice.id === selected?.id ? '✓' : String.fromCharCode(65 + index)}</span><span class="choice-body"><span class="choice-label">${escape(choice.label)}</span><span class="effects">${state.selected ? '' : direction(allEffects(choice))}</span></span></button>`).join('')}</div>
+    <div class="choices">${choices.map((choice, index) => `<button class="choice ${choice.rescue ? 'rescue' : ''} ${choice.id === selected?.id ? 'is-selected' : ''}" data-choice="${choice.id}" ${state.selected ? 'disabled' : ''}><span class="choice-letter" aria-hidden="true">${choice.id === selected?.id ? '✓' : String.fromCharCode(65 + index)}</span><span class="choice-body"><span class="choice-label">${escape(choice.label)}</span><span class="effects">${state.selected ? '' : direction(allEffects(choice))}</span></span></button>`).join('')}</div>
     ${selected ? `<div class="feedback" role="status"><p class="feedback-label">이번 선택으로</p><p>${escape(selected.feedback)}</p><div class="actual-changes">${Object.entries(entry.changes).map(([id, delta]) => `<span class="effect ${delta > 0 ? 'positive' : delta < 0 ? 'negative' : ''}">${escape(statLabel(id))} ${delta > 0 ? '+' : ''}${delta}${delta !== allEffects(selected)[id] ? ' (한계값 도달)' : ''}</span>`).join('')}</div>${selected.experience ? `<p class="experience-earned">+ 이력서에 ‘${escape(selected.experience.title)}’ 추가</p>` : ''}</div>
     ${state.end ? `<div class="end-banner" role="alert"><strong>이야기가 여기서 일찍 끝나요.</strong><ul>${state.end.reasons.map(id => `<li>${escape(statLabel(id))}이(가) 0이 되었어요.</li>`).join('')}</ul></div>` : ''}
     <button class="primary" id="next-button">${state.end ? '결과 보기' : termEnd ? '학기 마무리 · 학점 룰렛' : '다음 이야기'} <span aria-hidden="true">→</span></button>` : ''}</section><p class="play-note">${state.sceneIndex + 1} / 8개의 순간 · 생활 값이 0이 되면 이야기가 일찍 끝날 수 있어요.</p></section>`;
-  document.querySelector('#motion-toggle').addEventListener('click', event => {
-    const next = !motionOn(); writeLocal('swai.motion', next ? 'on' : 'off'); applyMotion();
-    event.currentTarget.setAttribute('aria-pressed', String(next)); event.currentTarget.textContent = next ? '모션 끄기' : '모션 켜기';
-  });
   document.querySelectorAll('[data-choice]').forEach(button => button.addEventListener('click', () => {
     const next = choose(content, state, button.dataset.choice); if (next === state) return; state = next;
     if (state.history.length === 1) track('first_choice', { choice_id: button.dataset.choice });
@@ -194,6 +241,7 @@ function finish() {
 }
 
 function showGrade() {
+  plain();
   const scene = state.scenes[state.sceneIndex];
   app.innerHTML = `<section class="grade-screen"><p class="eyebrow">SEMESTER COMPLETE</p><h1 tabindex="-1">${semesterLabel(scene)} 끝!</h1><p class="muted">두 번의 선택 뒤, 이번 학기 성적표가 도착했어요.</p><div class="roulette-card"><div class="roulette-pointer" aria-hidden="true">▼</div><div class="roulette-window"><div id="grade-reel" class="grade-reel" aria-hidden="true">3.5<br>3.0<br>4.0<br>3.2<br>3.5</div></div><p id="grade-status" role="status">지금 누적 학점은 ${gpaLabel(state.gpa)} / ${MAX_GPA}</p></div><div id="grade-result"></div><p class="play-note">학점은 결과 직무 판정에 쓰이지 않아요.</p></section>`;
   // 화면이 실제로 그려지고 룰렛이 뷰포트에 들어온 뒤에 돌리기 시작한다. rollGrade는 타이머에서 정확히 1회만 실행된다.
@@ -253,26 +301,29 @@ async function saveCard(career, status) {
   } catch { status.textContent = '이미지를 저장하지 못했어요. 잠시 뒤 다시 시도해주세요.'; }
 }
 
-function showResult() {
+// restoreScroll: 숫자면 기록에서 복원한 결과(진행 로직·트래킹·도감 기록은 다시 하지 않는다). 없으면 새 결과로 현재 기록 항목에 스냅샷을 남긴다.
+function showResult(restoreScroll) {
+  const restored = typeof restoreScroll === 'number';
+  if (!restored) history.replaceState(snapshot(), '');
   const career = state.career;
   const instant = state.mode === 'instant';
   const early = Boolean(state.end);
   const lastEntry = state.history.at(-1);
   const { jobs, note } = jobsFor(career);
   app.innerHTML = `<section class="result-screen"><p class="eyebrow">MY NEXT CHAPTER</p><div class="graduation-heading"><h1 tabindex="-1">${instant ? '미리 만나보는<br>예시 이력서' : early ? '이야기가<br>일찍 끝났어요.' : '대학 생활이<br>한 장의 이력서가 되었어요.'}</h1><p class="muted">${instant ? '미리 준비한 캐릭터의 예시예요. 직접 선택하면 다른 기록이 남아요.' : early ? `${nameLabel()}의 ${state.history.length}번의 선택은 그대로 남았어요.` : `8번의 선택으로 남긴 ${nameLabel()}의 기록`}</p></div>
-    ${early ? `<div class="end-banner"><strong>조기 엔딩 · ${escape(career.label)}</strong><ul>${state.end.reasons.map(id => `<li>${escape(statLabel(id))}이(가) 0이 되었어요.</li>`).join('')}</ul>${state.end.reasons.length > 1 ? '<p class="ref-note">동시에 0이 되어 돈 → 체력 → 멘탈 순서로 대표 엔딩을 정했어요.</p>' : ''}</div>` : ''}
     <article class="resume" aria-labelledby="resume-title"><div class="resume-top"><div><p class="resume-kicker">CURRICULUM VITAE</p><h2 id="resume-title">${nameLabel()}</h2><p>컴퓨터공학 전공 · ${early ? '재학 중' : '졸업'}</p></div><span class="resume-seal">${early ? 'TO BE<br>CONTINUED' : 'CLASS<br>COMPLETE'}</span></div>
     <section class="resume-section"><h3>학력</h3><div class="resume-education"><div><strong>${early ? '컴퓨터공학과 재학' : '컴퓨터공학 학사'}</strong><p>${early ? `${semesterLabel(lastEntry)}까지 진행` : '4학년 2학기 수료'}</p></div><div class="resume-gpa"><strong>${gpaLabel(state.gpa)}</strong><span> / ${MAX_GPA}</span></div></div>${gradeChart()}</section>
-    <section class="resume-section"><h3>경험 · 프로젝트</h3>${state.experiences.length ? state.experiences.map(item => `<div class="resume-experience"><div><span>${item.year}-${item.semester} · ${escape(item.type)}</span><h4>${escape(item.title)}</h4><p>${escape(item.detail)}</p></div></div>`).join('') : '<p>아직 등록한 경험이 없어요.</p>'}</section><p class="resume-footnote">대학 생활 게임에서 만든 캐릭터 이력서 · 실제로 고른 경험만 담았어요</p></article>
+    <section class="resume-section"><h3>경험 · 프로젝트</h3>${state.experiences.length ? state.experiences.map(item => `<p class="resume-experience"><span>${item.year}-${item.semester}</span><strong>${escape(item.title)}</strong><small>${escape(item.type)}</small></p>`).join('') : '<p>아직 등록한 경험이 없어요.</p>'}</section><p class="resume-footnote">실제로 고른 경험만 담았어요</p></article>
     <details class="history"><summary>내 선택과 생활 보기 <span>${state.history.length}개의 순간</span></summary>${statsPanel()}<ol>${state.history.map(entry => `<li><span>${entry.year}-${entry.semester}</span><p>${escape(entry.label)}</p></li>`).join('')}</ol></details>
-    <section class="career-card"><p class="eyebrow">${career.kind === 'job' ? 'CAREER PATH' : 'EARLY ENDING'}</p><h2>${career.kind === 'job' ? '졸업 후 닮은 캐릭터' : '이번 이야기의 끝'}</h2><div class="ending-hero">${endingSvg(career.id, career.color, false, gender())}<div><p class="career-family">${escape(career.label)}</p><h3>${escape(career.title)}</h3></div></div><div class="career-field"><span>${career.kind === 'job' ? '함께 탐색할 취업 분야' : '엔딩 조건'}</span><strong>${escape(career.field)}</strong></div><p>${escape(career.description)}</p><p class="career-notice">${career.kind === 'job' ? '선택한 경험과 닮은 캐릭터의 후일담이에요. 적성 검사나 합격을 보증하지 않아요.' : '쌓은 경험은 사라지지 않아요. 아래 참고 직무와 공고도 그대로 살펴볼 수 있어요.'}</p></section>
+    <section class="career-card"><p class="eyebrow">${career.kind === 'job' ? 'CAREER PATH' : 'EARLY ENDING'}</p><h2>${career.kind === 'job' ? '졸업 후 닮은 캐릭터' : '이번 이야기의 끝'}</h2><div class="ending-hero">${endingSvg(career.id, career.color, false, gender())}<div><p class="career-family">${escape(career.label)}</p><h3>${escape(career.title)}</h3></div></div><div class="career-field"><span>${career.kind === 'job' ? '함께 탐색할 취업 분야' : '엔딩 조건'}</span><strong>${escape(career.field)}</strong>${early ? `<p class="end-reasons">${state.end.reasons.map(id => `${escape(statLabel(id))} 0`).join(' / ')}</p>` : ''}${early && state.end.reasons.length > 1 ? '<p class="ref-note">동시에 0이 되어 돈 → 체력 → 멘탈 순서로 대표 엔딩을 정했어요.</p>' : ''}</div><p>${escape(career.description)}</p><p class="career-notice">${career.kind === 'job' ? '선택한 경험과 닮은 캐릭터의 후일담이에요. 적성 검사나 합격을 보증하지 않아요.' : '쌓은 경험은 사라지지 않아요. 아래 참고 직무와 공고도 그대로 살펴볼 수 있어요.'}</p></section>
     <section class="jobs" aria-labelledby="jobs-title"><div class="section-heading"><h2 id="jobs-title">참고 공고</h2><span>${jobs.length} REFERENCES</span></div>${note ? `<p class="job-ref">${escape(note)}</p>` : ''}${jobs.map(job => `<a class="job-card" href="${escape(job.url)}" target="_blank" rel="noopener noreferrer" data-job="${job.id}"><div class="job-top"><span class="job-company"><span class="job-mark" aria-hidden="true">${escape([...job.company][0] || '')}</span>${escape(job.company)}</span><span class="badge">${escape(job.conditions[0])}</span></div><h3>${escape(job.title)}</h3><p>${escape(job.description)}</p><p class="job-conditions">${escape(job.conditions.slice(1).join(' · '))}</p><p class="job-date">${escape(job.deadlineLabel)} · ${escape(job.checkedAt)} 확인</p><span class="job-link">공고 원문 보기 <span aria-hidden="true">↗</span></span></a>`).join('')}<p class="muted jobs-note">11월 초에 확인한 기존 공고를 참고용으로 보여드려요. 지금 모집 중인 공고가 아닐 수 있으니 접수 여부와 조건은 원문에서 확인해주세요.</p></section>
-    <button class="primary replay-button" id="replay-button">${instant ? '직접 나의 대학생활 만들어보기' : '다른 대학생활 만들어보기'} <span aria-hidden="true">↻</span></button>
+    <button class="primary replay-button" id="replay-button" data-replay="top">${instant ? '직접 나의 대학생활 만들어보기' : '다른 대학생활 만들어보기'} <span aria-hidden="true">↻</span></button>
     <section class="feed-section" aria-labelledby="feed-title"><div class="section-heading"><h2 id="feed-title">다른 사람의 결과</h2><span>EXAMPLES</span></div><div class="feed-list">${feedCards(career)}</div><p class="muted jobs-note">아직 다른 참여자의 결과는 연결되지 않아 예시 카드만 보여드려요. 실제 사람의 기록이 아니에요.</p></section>
     <section class="share-section" aria-labelledby="share-title"><h2 id="share-title">결과 카드 공유</h2><p class="muted">캐릭터·엔딩명·짧은 문구만 담아요. 이 결과를 다시 불러오는 링크는 없어요.</p><div class="share-actions"><button class="secondary" id="save-card" type="button">카드 이미지 저장</button><button class="secondary" id="copy-link" type="button">게임 링크 복사</button></div><p id="share-status" class="form-status" role="status"></p></section>
-    <section class="suggestions" aria-labelledby="feedback-title"><h2 id="feedback-title">어떤 대학 생활이었나요?</h2><p class="muted">기억에 남은 순간이나 더 있었으면 하는 이야기를 남겨주세요.</p><form id="feedback-form"><label for="feedback-text" class="sr-only">의견 (선택)</label><textarea id="feedback-text" maxlength="1000" rows="4" placeholder="연애 사건이 더 있었으면 좋겠어요…" aria-describedby="feedback-limit"></textarea>
+    <section class="suggestions" aria-labelledby="feedback-title"><h2 id="feedback-title">어떤 대학 생활이었나요?</h2><p class="muted">기억에 남은 순간이나 더 있었으면 하는 이야기를 남겨주세요.</p><form id="feedback-form" data-run="${escape(state.runId)}"><label for="feedback-text" class="sr-only">의견 (선택)</label><textarea id="feedback-text" maxlength="1000" rows="4" placeholder="연애 사건이 더 있었으면 좋겠어요…" aria-describedby="feedback-limit"></textarea>
     <label class="field-label email-label" for="feedback-email">이메일 <span>선택 · 입력하지 않아도 돼요</span></label><input id="feedback-email" name="email" type="email" maxlength="254" placeholder="name@example.com" autocomplete="email"><div class="feedback-actions"><span id="feedback-limit"><span id="character-count">0</span> / 1,000자</span><button class="secondary" id="send-feedback" type="submit">보내기 <span aria-hidden="true">↗</span></button></div><p id="feedback-status" class="form-status" role="status">의견이나 이메일 중 하나만 남겨도 괜찮아요.</p></form></section>
-    <button class="text-button" id="dex-link">엔딩 도감 보기 (${readList('swai.dex').filter(id => careerById(id)).length} / ${content.careers.length})</button></section>`;
+    <button class="text-button dex-open" id="dex-link">엔딩 도감 보기 (${readList('swai.dex').filter(id => careerById(id)).length} / ${content.careers.length})</button>
+    <button class="primary replay-button" id="replay-bottom" data-replay="bottom">${instant ? '직접 나의 대학생활 만들어보기' : '다른 대학생활 만들어보기'} <span aria-hidden="true">↻</span></button></section>`;
   document.querySelectorAll('[data-job]').forEach(link => link.addEventListener('click', () => { track('job_click', { job_id: link.dataset.job }); }));
   const shareStatus = document.querySelector('#share-status');
   document.querySelector('#save-card').addEventListener('click', () => saveCard(career, shareStatus));
@@ -280,27 +331,30 @@ function showResult() {
     try { await navigator.clipboard.writeText(GAME_URL); shareStatus.textContent = '게임 링크를 복사했어요.'; }
     catch { shareStatus.textContent = `복사하지 못했어요. 주소: ${GAME_URL}`; }
   });
-  document.querySelector('#dex-link').addEventListener('click', () => { showDex(); focusHeading(); });
-  const textarea = document.querySelector('#feedback-text'), email = document.querySelector('#feedback-email'); let pending;
-  textarea.addEventListener('input', () => { document.querySelector('#character-count').textContent = textarea.value.length; });
+  document.querySelector('#dex-link').addEventListener('click', openDex);
+  const textarea = document.querySelector('#feedback-text'), email = document.querySelector('#feedback-email'), runId = state.runId, mode = state.mode, run = runFeedback(runId);
+  syncFeedback(runId);
+  textarea.addEventListener('input', () => { run.text = textarea.value; document.querySelector('#character-count').textContent = textarea.value.length; });
+  email.addEventListener('input', () => { run.email = email.value; });
   document.querySelector('#feedback-form').addEventListener('submit', async event => {
-    event.preventDefault(); const text = textarea.value.trim(), address = email.value.trim();
-    const status = document.querySelector('#feedback-status'), button = document.querySelector('#send-feedback');
-    if (!text && !address) { status.textContent = '의견이나 이메일 중 하나를 입력해주세요.'; return; }
-    if (!recording) { status.textContent = '지금은 의견을 저장할 수 없어요. 작성한 내용은 그대로 두었어요.'; return; }
-    if (!pending || pending.text !== text || pending.email !== address) pending = { feedback_id: makeId(), run_id: state.runId, mode: state.mode, text, email: address };
-    button.disabled = true; textarea.disabled = true; email.disabled = true; status.textContent = '의견을 보내고 있어요…';
-    try { await tracker.feedback(pending); textarea.value = ''; email.value = ''; pending = undefined; document.querySelector('#character-count').textContent = '0'; status.textContent = '보내주셔서 감사합니다. 잘 저장했어요.'; }
-    catch { status.textContent = '저장 응답을 확인하지 못했어요. 입력한 내용은 그대로 두었어요.'; }
-    finally { button.disabled = false; textarea.disabled = false; email.disabled = false; }
+    event.preventDefault(); if (run.sending) return;
+    const text = run.text.trim(), address = run.email.trim();
+    if (!text && !address) { run.message = '의견이나 이메일 중 하나를 입력해주세요.'; syncFeedback(runId); return; }
+    if (!recording) { run.message = '지금은 의견을 저장할 수 없어요. 작성한 내용은 그대로 두었어요.'; syncFeedback(runId); return; }
+    if (!run.pending || run.pending.text !== text || run.pending.email !== address) run.pending = { feedback_id: makeId(), run_id: runId, mode, text, email: address };
+    run.sending = true; run.message = '의견을 보내고 있어요…'; syncFeedback(runId);
+    try { await tracker.feedback(run.pending); run.text = ''; run.email = ''; run.pending = null; run.message = '보내주셔서 감사합니다. 잘 저장했어요.'; }
+    catch { run.message = '저장 응답을 확인하지 못했어요. 입력한 내용은 그대로 두었어요.'; }
+    finally { run.sending = false; syncFeedback(runId); }
   });
-  document.querySelector('#replay-button').addEventListener('click', () => { if (instant) showSetup(); else showStart(); focusHeading(); });
+  document.querySelectorAll('[data-replay]').forEach(button => button.addEventListener('click', () => { if (instant) showSetup(); else showStart(); focusHeading(); }));
+  if (restored) requestAnimationFrame(() => window.scrollTo({ top: restoreScroll, behavior: 'instant' }));
 }
 
 function focusHeading() { window.scrollTo({ top: 0, behavior: 'instant' }); document.querySelector('main h1')?.focus({ preventScroll: true }); }
 try {
   const response = await fetch('/content.json'); if (!response.ok) throw new Error('Content unavailable');
-  content = await response.json(); tracker = createTracker(content.version); applyMotion(); showStart();
+  content = await response.json(); tracker = createTracker(content.version); applyMotion(); showFromHistory();
   document.querySelector('#brand-home').addEventListener('click', () => { showStart(); focusHeading(); });
   tracker.available().then(enabled => {
     recording = enabled; if (enabled) tracker.event('visit');

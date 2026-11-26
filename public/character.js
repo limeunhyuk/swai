@@ -34,18 +34,29 @@ export function characterSvg(pose = 'idle', color = '#7fe4c5', gender = 'm') {
 }
 
 // 가로 캠퍼스 배경: 정수 픽셀 사각형과 한정 팔레트만 쓴 평면 장면(자체 제작). 중앙 약 100칸이 좁은 화면에서도 보인다.
-export function stageSvg() {
-  const win = (x, y, on) => r(x, y, 6, 6, on ? '#f2cf8f' : '#3b5068');
-  const grid = (x0, y0, cols, rows, dx, dy, seed) => Array.from({ length: cols * rows }, (_, i) => win(x0 + (i % cols) * dx, y0 + Math.floor(i / cols) * dy, (i * seed) % 3 === 0)).join('');
-  const tree = x => r(x + 7, 34, 4, 14, '#6b4a2f') + r(x, 20, 18, 8, '#2f6b4f') + r(x + 3, 14, 12, 6, '#2f6b4f') + r(x + 3, 28, 12, 6, '#2f6b4f');
-  const body = r(0, 0, 320, 48, '#1b2738') + r(0, 36, 320, 12, '#223249')
-    + r(12, 14, 72, 34, '#2b3b52') + grid(20, 20, 4, 2, 16, 12, 2) + r(44, 38, 8, 10, '#1b2738')
-    + r(124, 22, 72, 26, '#34475f') + grid(132, 26, 4, 1, 16, 12, 1) + r(156, 36, 8, 12, '#1b2738')
-    + r(208, 8, 92, 40, '#2b3b52') + grid(216, 14, 5, 3, 16, 12, 1) + r(252, 38, 8, 10, '#1b2738')
-    + tree(94) + tree(302)
-    + r(0, 48, 320, 16, '#46604a') + r(0, 48, 320, 2, '#5a7a5a') + r(0, 54, 320, 8, '#57606c') + Array.from({ length: 16 }, (_, i) => r(i * 20 + 4, 58, 8, 1, '#7a838f')).join('')
-    + r(200, 42, 18, 2, '#8a6a45') + r(202, 44, 2, 4, '#6b4a2f') + r(214, 44, 2, 4, '#6b4a2f');
-  return `<svg class="stage-bg" viewBox="0 0 320 64" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false" shape-rendering="crispEdges">${body}</svg>`;
+// 실내 장면 4종(교실·컴퓨터실·사무실·자취방). 사건 id에 맞춰 소수 배경을 재사용한다.
+const PLACE_OF = { c31a: 'lab', c31b: 'classroom', c32a: 'classroom', c32b: 'lab', c41a: 'office', c41b: 'office', c42a: 'lab', c42b: 'office', l31a: 'room', l31b: 'room', l32a: 'classroom', l32b: 'room', l41a: 'room', l41b: 'classroom', l42a: 'classroom', l42b: 'room' };
+const PLACE_LABEL = { classroom: '교실', lab: '컴퓨터실', office: '사무실', room: '자취방' };
+const placeOf = scene => PLACE_OF[scene?.id ?? scene] || 'classroom';
+export const stageLabel = scene => PLACE_LABEL[placeOf(scene)];
+
+export function stageSvg(scene) {
+  const place = placeOf(scene);
+  const floor = (wall, ground) => r(0, 0, 320, 64, wall) + r(0, 44, 320, 20, ground) + r(0, 44, 320, 2, '#0d141d33');
+  const win = (x, y, w, h) => r(x, y, w, h, '#3b5068') + r(x + 2, y + 2, w - 4, h - 4, '#7fa6c9') + r(x + w / 2 - 1, y, 2, h, '#3b5068') + r(x, y + h / 2 - 1, w, 2, '#3b5068');
+  const desk = (x, w) => r(x, 40, w, 3, '#8a6a45') + r(x + 2, 43, 2, 12, '#6b4a2f') + r(x + w - 4, 43, 2, 12, '#6b4a2f');
+  const monitor = (x, y) => r(x, y, 22, 14, INK) + r(x + 2, y + 2, 18, 10, '#3d8f7c') + r(x + 9, y + 14, 4, 4, '#475569') + r(x + 5, y + 18, 12, 2, '#475569');
+  const scenes = {
+    classroom: floor('#2b3b52', '#4a5666') + r(96, 8, 128, 30, '#6b4a2f') + r(99, 11, 122, 24, '#2f5a4a') + r(106, 16, 40, 2, '#dfe7e2') + r(106, 22, 56, 2, '#dfe7e2') + r(106, 28, 28, 2, '#dfe7e2') + r(200, 36, 14, 2, '#f2cf8f')
+      + win(14, 10, 44, 24) + win(262, 10, 44, 24) + desk(10, 52) + desk(262, 48) + r(24, 34, 18, 6, '#f8fafc') + r(272, 34, 18, 6, '#f8fafc'),
+    lab: floor('#1b2738', '#3a4756') + win(138, 8, 44, 22) + desk(8, 76) + desk(236, 76) + monitor(20, 20) + monitor(54, 20) + monitor(248, 20) + monitor(282, 20)
+      + r(8, 54, 10, 3, '#475569') + r(300, 54, 10, 3, '#475569') + r(100, 14, 34, 18, '#223249') + r(104, 18, 26, 2, '#7fe4c5') + r(104, 24, 18, 2, '#f2cf8f'),
+    office: floor('#34475f', '#566273') + win(14, 8, 72, 28) + r(112, 12, 28, 18, '#f8fafc') + r(116, 16, 20, 2, '#94a3b8') + r(116, 22, 14, 2, '#94a3b8') + r(228, 12, 8, 8, '#f8fafc') + r(230, 14, 4, 4, INK)
+      + desk(222, 90) + monitor(236, 20) + monitor(270, 20) + r(196, 34, 14, 10, '#2f6b4f') + r(201, 40, 4, 8, '#6b4a2f') + r(24, 38, 40, 6, '#475569'),
+    room: floor('#2e3350', '#6b5a4a') + win(118, 8, 44, 24) + r(172, 14, 4, 4, '#f2cf8f') + r(8, 32, 78, 14, '#7a8fc0') + r(8, 26, 14, 8, '#e2e8f0') + r(8, 46, 78, 4, '#4a5a86') + r(10, 50, 4, 6, '#334155') + r(80, 50, 4, 6, '#334155')
+      + desk(226, 70) + monitor(250, 20) + r(236, 34, 12, 6, '#94a3b8') + r(300, 24, 6, 16, '#f2cf8f') + r(298, 40, 10, 2, '#475569')
+  };
+  return `<svg class="stage-bg" viewBox="0 0 320 64" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false" shape-rendering="crispEdges">${scenes[place]}</svg>`;
 }
 
 // 엔딩별 정지 그림

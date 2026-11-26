@@ -27,8 +27,6 @@
 /* 앱의 모션 설정(html[data-motion])이 시스템 reduced-motion보다 우선한다. 값이 없을 때만 시스템 설정을 따른다. */
 @media (prefers-reduced-motion: reduce) { :root:not([data-motion="on"]) .ch, :root:not([data-motion="on"]) .ch * { animation: none !important; } }
 :root[data-motion="off"] .ch, :root[data-motion="off"] .ch * { animation: none !important; }
-.motion-toggle { margin-left: auto; min-height: 44px; padding: 8px 12px; border: 1px solid #455564; border-radius: 8px; background: #25313e; color: inherit; font-size: .8rem; }
-.motion-toggle[aria-pressed="true"] { border-color: var(--accent); }
 .ending-art { width: 96px; height: 96px; }
 .ending-art.silhouette { filter: brightness(0) opacity(.45); }
 .char-slot { display: flex; align-items: center; gap: 12px; margin: 6px 0 10px; font-size: .85rem; opacity: .85; }

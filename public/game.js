@@ -58,12 +58,26 @@ export function createGame(content, profile = {}, random = Math.random, last = [
   };
 }
 
+// 기회를 포기하고 쉬어가는 비치명적 선택: 기존 선택이 모두 0(조기 엔딩)이 되는 사건에서만 보인다. 직무·공부 점수와 이력서 경험은 없다.
+export const REST_CHOICE = { id: 'rest_skip', rescue: true, label: '이번 일은 넘기고 잠깐 쉰다', effects: { stamina: 1, mental: 1 }, feedback: '이번 기회는 놓쳤지만, 잠깐 숨을 돌렸다.' };
+
+// 지금 보여줄 선택지. 선택 뒤에는 방금 고른 선택(picked)을 보존해 화면이 사라지지 않게 한다.
+export function availableChoices(content, state) {
+  const scene = currentScene(content, state);
+  if (state.selected) return state.picked?.rescue ? [...scene.choices, state.picked] : scene.choices;
+  if (state.screen !== 'play') return scene.choices;
+  return scene.choices.every(choice => applyChoice(content, state, scene, choice).end) ? [...scene.choices, REST_CHOICE] : scene.choices;
+}
+
 // 계산과 화면이 같은 규칙을 사용한다. 선택 후에는 다음 이야기까지 다시 반영하지 않는다.
 export function choose(content, state, choiceId) {
   if (state.screen !== 'play' || state.selected) return state;
   const scene = currentScene(content, state);
-  const choice = scene.choices.find(item => item.id === choiceId);
-  if (!choice) return state;
+  const choice = availableChoices(content, state).find(item => item.id === choiceId);
+  return choice ? applyChoice(content, state, scene, choice) : state;
+}
+
+function applyChoice(content, state, scene, choice) {
   const stats = { ...state.stats };
   const changes = {};
   for (const [id, effect] of Object.entries(allEffects(choice))) {
@@ -75,7 +89,7 @@ export function choose(content, state, choiceId) {
   const zeros = LIFE_ORDER.filter(id => stats[id] === 0);
   const end = zeros.length ? { reasons: zeros, ending: content.careers.find(item => item.reason === zeros[0]).id } : null;
   return {
-    ...state, selected: true, stats, end,
+    ...state, selected: true, stats, end, picked: choice,
     experiences: choice.experience ? [...state.experiences, { ...choice.experience, year: scene.year, semester: scene.semester }] : state.experiences,
     history: [...state.history, {
       sceneId: scene.id, year: scene.year, semester: scene.semester,

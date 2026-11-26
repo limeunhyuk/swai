@@ -325,7 +325,6 @@ dialog .jobs-note{border-top:1px solid var(--line);padding-top:16px;margin-top:2
 .stage-bg{display:block;width:100%;height:128px}
 .stage-actor{position:absolute;left:calc(50% - 28px);bottom:10px;width:56px;height:56px}
 .stage .ch{width:56px;height:56px}
-.stage .motion-toggle{position:absolute;top:0;right:0;margin:0;min-width:44px;min-height:32px;padding:2px 8px;font-size:11px;line-height:1.2;border-radius:0;border:0;border-left:2px solid #0d141d;border-bottom:2px solid #0d141d;background:#111823;opacity:.92}
 .stage-caption{font-size:12px;color:var(--muted);margin:8px 0 0}
 .stage+.stage-caption+.player-line{margin-top:18px}
 /* 픽셀 단계 모션: 회전·부드러운 보간 없이 2프레임 */
@@ -357,3 +356,34 @@ dialog .jobs-note{border-top:1px solid var(--line);padding-top:16px;margin-top:2
 .note-panel li>span{flex:none;color:var(--accent);font-size:10px;padding-top:2px}
 .note-panel li small{display:block;color:var(--muted);font-size:10px;margin-top:2px}
 @media(max-width:380px){.hook-main strong{font-size:22px}.life .stat{grid-template-columns:42px 88px 1fr;gap:8px}.life .stat-numbers strong{font-size:25px}}
+/* T4: 도감 버튼 강조, 회복 선택, 결과 압축 */
+.text-button.dex-open{width:max-content;max-width:100%;border:1px solid var(--accent);border-radius:8px;color:var(--accent);padding:9px 18px;min-height:44px}
+.choice.rescue{border-style:dashed}
+.hook-details .hook-meta{margin:0 0 4px}
+.dex-card .dex-tag{display:block;margin-top:4px}
+.graduation-heading{padding:8px 0 12px}
+.graduation-heading h1{font-size:25px;margin:4px 0 6px}
+.resume{padding:16px;margin-bottom:10px}
+.resume-top{padding-bottom:12px}
+.resume h2{font-size:24px;margin:4px 0 2px}
+.resume-section{padding-top:12px}
+.resume-section h3{padding-bottom:6px;margin-bottom:8px}
+.gpa-chart{margin-top:6px}
+.resume-experience{display:flex;align-items:baseline;gap:8px;margin:0;padding:5px 0;border-bottom:1px solid #daded7}
+.resume-experience span{flex:none;font:11px ui-monospace,monospace;color:#76827b}
+.resume-experience strong{flex:1;min-width:0;font-size:13px}
+.resume-experience small{flex:none;font-size:10px;color:#76827b}
+.resume-footnote{padding-top:8px}
+.history{margin-top:8px}
+.career-card{margin:12px 0;padding:16px}
+.career-card>p:not(.eyebrow){margin-top:8px}
+.career-field{margin-top:10px;padding-top:10px}
+.ending-hero{margin:6px 0}
+.jobs,.suggestions{padding:16px;margin-top:12px}
+.job-card{padding:14px;margin-bottom:8px}
+.job-card h3{margin:8px 0 4px}
+.job-card .job-link{margin-top:10px;padding-top:8px}
+.replay-button{margin-top:12px;min-height:52px}
+.feed-section,.share-section{margin:12px 0}
+.suggestions{padding-top:16px}
+.text-button{margin:10px auto}
