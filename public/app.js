@@ -1,7 +1,9 @@
 import { INITIAL_GPA, MAX_GPA, createGame, choose, advance, rollGrade, currentScene, resultCareer, createExample, leadingJob, allEffects, availableChoices } from './game.js';
 import { createTracker, readLocal, writeLocal, makeId } from './tracking.js';
 import { characterSvg, stageSvg, stageLabel, endingSvg, endingInner } from './character.js';
+import { createSupabase, isPublishId } from './supabase.js';
 
+const remote = createSupabase();
 const app = document.querySelector('#app');
 let content, state, tracker, recording = false;
 let instantTimer, gradeTimer, noteOpen = '';
@@ -16,11 +18,19 @@ function syncFeedback(runId) {
   document.querySelector('#feedback-status').textContent = run.message || '의견이나 이메일 중 하나만 남겨도 괜찮아요.';
 }
 
+// 결과 공개 상태(run별, 메모리). 발행 ID만 history snapshot에 남겨 새로고침·재시도에도 DB에서 한 행으로 합쳐지게 한다.
+const publishRuns = new Map();
+const publishRun = id => { if (!publishRuns.has(id)) publishRuns.set(id, { publishId: '', payload: null, sending: false, done: false, message: '' }); return publishRuns.get(id); };
+const publishSnap = id => { const run = publishRuns.get(id); return run?.publishId ? { id: run.publishId, done: run.done } : undefined; };
+const BLOCK_MESSAGE = { origin: '이 주소에서는 결과를 공개하지 않아요. 공개 저장은 실제 게임 주소에서만 돼요.', test: '테스트·미리보기로 열려 있어 결과를 공개하지 않아요.' };
+// Supabase 공개 데이터: 공고(DB 우선, 실패·빈 값이면 content.json 기존 공고)와 최근 공개 결과 3개(없으면 예시 카드).
+let remoteJobs = null, jobsLoading = false, jobsFailedAt = 0, remoteFeed = [], feedStatus = 'loading', feedSeq = 0;
+
 // 브라우저 기록: 결과·도감만 최소 스냅샷으로 history.state에 둔다. 게임 선택마다 항목을 쌓지 않고, 뒤로가기를 막지 않는다.
 const plain = () => { if (history.state) history.replaceState(null, ''); };
 const snapshot = () => ({
   view: 'result', scroll: 0, mode: state.mode, runId: state.runId, profile: state.profile, gender: gender(), scenes: state.scenes.map(scene => scene.id), stats: state.stats, end: state.end,
-  history: state.history, experiences: state.experiences, grades: state.grades, gpa: state.gpa, careerId: state.career.id
+  history: state.history, experiences: state.experiences, grades: state.grades, gpa: state.gpa, careerId: state.career.id, publish: publishSnap(state.runId)
 });
 const saveScroll = () => { if (history.state?.view === 'result') history.replaceState({ ...history.state, scroll: Math.round(scrollY) }, ''); };
 function restoreState(snap) {
@@ -30,6 +40,10 @@ function restoreState(snap) {
   clearInterval(instantTimer); clearTimeout(gradeTimer);
   profile = { ...profile, gender: snap.gender === 'f' ? 'f' : 'm' };
   state = { screen: 'result', sceneIndex: scenes.length - 1, selected: true, mode: snap.mode, runId: snap.runId, profile: snap.profile, scenes, stats: snap.stats, end: snap.end, history: snap.history, experiences: snap.experiences || [], grades: snap.grades || [], gpa: snap.gpa, career };
+  if (isPublishId(snap.publish?.id)) { const run = publishRun(snap.runId); run.publishId ||= snap.publish.id; if (snap.publish.done) run.done = true; }
+  // 전송 중 도감 등으로 이동해 결과 기록에 반영되지 못한 공개 상태를, 이 run의 현재 결과 기록에 동기화한다.
+  const memory = publishRuns.get(snap.runId);
+  if (memory?.publishId && history.state?.view === 'result' && history.state.runId === snap.runId && (history.state.publish?.id !== memory.publishId || Boolean(history.state.publish?.done) !== memory.done)) history.replaceState({ ...history.state, publish: publishSnap(snap.runId) }, '');
   return true;
 }
 // 기록 항목(history.state)에 맞는 화면을 다시 그린다. 완주·도감 획득·룰렛 등 진행 로직은 다시 실행하지 않는다.
@@ -48,6 +62,8 @@ app.addEventListener('click', event => {
   panel.querySelectorAll('.note-chip').forEach(item => item.setAttribute('aria-expanded', String(item.dataset.note === noteOpen)));
   panel.querySelectorAll('.note-panel').forEach(item => { item.hidden = item.id !== `note-${noteOpen}`; });
 });
+// 공고 클릭 기록: 공고 영역이 비동기로 교체되므로 위임으로 처리한다.
+app.addEventListener('click', event => { const link = event.target.closest('[data-job]'); if (link && state?.screen === 'result') track('job_click', { job_id: link.dataset.job }); });
 let participation, participationFailed = false, participationLoading = false, participationFetchedAt = 0;
 let profile = { surname: '', givenName: '', gender: 'm' }; // gender: 캐릭터 모습 선택(m/f). 사용자 성별 정보가 아니다.
 const gender = () => profile.gender;
@@ -270,19 +286,93 @@ function showGrade() {
 }
 
 // 직무별 참고 공고: 기존 11월 초 스냅샷만 쓴다. 공고가 없는 직무·조기 엔딩은 인접/참고 직무의 기존 공고를 안내한다.
-function jobsFor(career) {
-  if (career.jobs?.length) return { jobs: career.jobs, note: '' };
-  const all = content.careers.flatMap(item => item.jobs || []);
-  if (career.related) return { jobs: all.filter(job => career.related.includes(job.id)), note: career.relation };
-  const reference = careerById(career.reference), inner = jobsFor(reference);
+// pool: 공고 목록(각 항목에 careerId). 직접 공고 → related 공고 → 조기 엔딩의 reference 직무 순서는 기존과 같다.
+function jobsIn(career, pool) {
+  const direct = pool.filter(job => job.careerId === career.id);
+  if (direct.length) return { jobs: direct, note: '' };
+  if (career.related) return { jobs: pool.filter(job => career.related.includes(job.id)), note: career.relation };
+  if (!career.reference) return { jobs: [], note: '' };
+  const reference = careerById(career.reference), inner = jobsIn(reference, pool);
   return { jobs: inner.jobs, note: `이 엔딩의 참고 직무는 ${reference.label}예요. ${inner.note}`.trim() };
 }
+function jobsFor(career) {
+  if (remoteJobs?.length) { const found = jobsIn(career, remoteJobs); if (found.jobs.length) return found; }
+  return jobsIn(career, content.careers.flatMap(item => (item.jobs || []).map(job => ({ ...job, careerId: item.id }))));
+}
+function jobsInner(career) {
+  const { jobs, note } = jobsFor(career);
+  return `<div class="section-heading"><h2 id="jobs-title">참고 공고</h2><span>${jobs.length} REFERENCES</span></div>${note ? `<p class="job-ref">${escape(note)}</p>` : ''}${jobs.map(job => `<a class="job-card" href="${escape(job.url)}" target="_blank" rel="noopener noreferrer" data-job="${escape(job.id)}"><div class="job-top"><span class="job-company"><span class="job-mark" aria-hidden="true">${escape([...job.company][0] || '')}</span>${escape(job.company)}</span><span class="badge">${escape(job.conditions[0])}</span></div><h3>${escape(job.title)}</h3><p>${escape(job.description)}</p><p class="job-conditions">${escape(job.conditions.slice(1).join(' · '))}</p><p class="job-date">${escape(job.deadlineLabel)} · ${escape(job.checkedAt)} 확인</p><span class="job-link">공고 원문 보기 <span aria-hidden="true">↗</span></span></a>`).join('')}<p class="muted jobs-note">11월 초에 확인한 기존 공고를 참고용으로 보여드려요. 지금 모집 중인 공고가 아닐 수 있으니 접수 여부와 조건은 원문에서 확인해주세요.</p>`;
+}
+// 비동기 응답은 지금 화면의 같은 run 영역에만 반영한다. 전체 결과 화면은 다시 그리지 않는다.
+function refreshJobs() {
+  const section = document.querySelector('#jobs-section');
+  if (section && state?.screen === 'result' && section.dataset.run === state.runId) section.innerHTML = jobsInner(state.career);
+}
+async function loadJobs() {
+  if (remoteJobs || jobsLoading || Date.now() - jobsFailedAt < 30000) return;
+  jobsLoading = true;
+  try { const jobs = await remote.listJobs(); if (jobs.length) { remoteJobs = jobs; refreshJobs(); } else jobsFailedAt = Date.now(); }
+  catch { jobsFailedAt = Date.now(); }
+  finally { jobsLoading = false; }
+}
 
-function feedCards(career) {
-  return content.feedExamples.filter(item => item.ending !== career.id).slice(0, 3).map(item => {
-    const ending = careerById(item.ending);
-    return `<div class="feed-card">${endingSvg(item.ending, ending.color)}<div><p><strong>${escape(item.name)}</strong><span class="example-badge">예시</span></p><p>${escape(ending.label)}</p><p>${escape(item.text)}</p></div></div>`;
-  }).join('');
+const FEED_NOTE = {
+  ok: '공개 버튼을 누른 사람들의 최근 결과예요.',
+  loading: '다른 참여자의 결과를 불러오는 중이라 예시 카드를 먼저 보여드려요. 실제 사람의 기록이 아니에요.',
+  empty: '아직 공개된 결과가 없어 예시 카드를 보여드려요. 실제 사람의 기록이 아니에요.',
+  failed: '공개된 결과를 불러오지 못해 예시 카드를 보여드려요. 실제 사람의 기록이 아니에요.'
+};
+function feedInner(career) {
+  const real = feedStatus === 'ok';
+  const cards = real
+    ? remoteFeed.map(item => { const ending = careerById(item.ending); return `<div class="feed-card">${endingSvg(item.ending, ending.color)}<div><p><strong>${escape(item.name)}</strong></p><p>${escape(ending.label)}</p><p>${escape(item.summary || '남긴 경험이 아직 없어요')}</p></div></div>`; }).join('')
+    : content.feedExamples.filter(item => item.ending !== career.id).slice(0, 3).map(item => {
+      const ending = careerById(item.ending);
+      return `<div class="feed-card">${endingSvg(item.ending, ending.color)}<div><p><strong>${escape(item.name)}</strong><span class="example-badge">예시</span></p><p>${escape(ending.label)}</p><p>${escape(item.text)}</p></div></div>`;
+    }).join('');
+  return `<div class="section-heading"><h2 id="feed-title">다른 사람의 결과</h2><span>${real ? 'LATEST' : 'EXAMPLES'}</span></div><div class="feed-list">${cards}</div><p class="muted jobs-note">${FEED_NOTE[feedStatus]}</p>`;
+}
+function refreshFeed() {
+  const live = document.querySelector('#feed-live');
+  if (live && state?.screen === 'result' && live.dataset.run === state.runId) live.innerHTML = feedInner(state.career);
+}
+async function loadFeed() {
+  const seq = ++feedSeq; // 가장 최근 요청만 반영(공개 직후 갱신이 오래된 응답에 덮이지 않게)
+  try {
+    const rows = (await remote.listResults()).filter(item => careerById(item.ending));
+    if (seq !== feedSeq) return;
+    remoteFeed = rows; feedStatus = rows.length ? 'ok' : 'empty';
+  } catch { if (seq !== feedSeq) return; remoteFeed = []; feedStatus = 'failed'; }
+  refreshFeed();
+}
+
+function publishBox() {
+  if (state.mode === 'instant') return '<div class="publish-box" id="publish-box"><p class="muted jobs-note">예시 결과는 공개할 수 없어요. 직접 플레이한 결과만 공개할 수 있어요.</p></div>';
+  return `<div class="publish-box" id="publish-box" data-run="${escape(state.runId)}"><button class="secondary" id="publish-button" type="button">내 결과 공개하기</button><p class="muted jobs-note">누르면 캐릭터 이름, 결과 직무(엔딩), 경험 요약이 다른 사람에게 보여요. 의견·이메일·전체 선택 기록은 보내지 않고, 공개 뒤에는 이 화면에서 지울 수 없어요. 누르기 전에는 결과를 공개 저장하지 않아요.</p><p id="publish-status" class="form-status" role="status"></p></div>`;
+}
+function syncPublish(runId) {
+  const box = document.querySelector('#publish-box'); if (!box || box.dataset.run !== runId) return;
+  const run = publishRun(runId), button = box.querySelector('#publish-button'), reason = remote.publishBlockReason(state.mode);
+  button.disabled = run.sending || run.done || Boolean(reason);
+  button.textContent = run.done ? '결과를 공개했어요' : run.sending ? '공개하는 중…' : '내 결과 공개하기';
+  box.querySelector('#publish-status').textContent = run.message || (reason ? BLOCK_MESSAGE[reason] || '' : '');
+}
+async function publishResult(runId) {
+  const run = publishRun(runId); if (run.sending || run.done || state?.runId !== runId) return;
+  if (remote.publishBlockReason(state.mode)) { syncPublish(runId); return; }
+  if (!run.publishId) {
+    run.publishId = remote.newPublishId();
+    if (history.state?.view === 'result' && history.state.runId === runId) history.replaceState({ ...history.state, publish: publishSnap(runId) }, '');
+  }
+  run.payload ||= { publishId: run.publishId, name: state.profile.name, ending: state.career.id, summary: state.experiences.map(item => item.title).join(' · ').slice(0, 200) };
+  run.sending = true; run.message = ''; syncPublish(runId);
+  try {
+    await remote.publish(run.payload, { mode: state.mode });
+    run.done = true; run.message = '공개했어요. 아래 목록에서 확인할 수 있어요.';
+    if (history.state?.view === 'result' && history.state.runId === runId) history.replaceState({ ...history.state, publish: publishSnap(runId) }, '');
+    loadFeed();
+  } catch { run.message = '공개 응답을 확인하지 못했어요. 다시 누르면 같은 결과가 한 번만 공개돼요.'; }
+  finally { run.sending = false; syncPublish(runId); }
 }
 
 async function saveCard(career, status) {
@@ -309,22 +399,22 @@ function showResult(restoreScroll) {
   const instant = state.mode === 'instant';
   const early = Boolean(state.end);
   const lastEntry = state.history.at(-1);
-  const { jobs, note } = jobsFor(career);
   app.innerHTML = `<section class="result-screen"><p class="eyebrow">MY NEXT CHAPTER</p><div class="graduation-heading"><h1 tabindex="-1">${instant ? '미리 만나보는<br>예시 이력서' : early ? '이야기가<br>일찍 끝났어요.' : '대학 생활이<br>한 장의 이력서가 되었어요.'}</h1><p class="muted">${instant ? '미리 준비한 캐릭터의 예시예요. 직접 선택하면 다른 기록이 남아요.' : early ? `${nameLabel()}의 ${state.history.length}번의 선택은 그대로 남았어요.` : `8번의 선택으로 남긴 ${nameLabel()}의 기록`}</p></div>
     <article class="resume" aria-labelledby="resume-title"><div class="resume-top"><div><p class="resume-kicker">CURRICULUM VITAE</p><h2 id="resume-title">${nameLabel()}</h2><p>컴퓨터공학 전공 · ${early ? '재학 중' : '졸업'}</p></div><span class="resume-seal">${early ? 'TO BE<br>CONTINUED' : 'CLASS<br>COMPLETE'}</span></div>
     <section class="resume-section"><h3>학력</h3><div class="resume-education"><div><strong>${early ? '컴퓨터공학과 재학' : '컴퓨터공학 학사'}</strong><p>${early ? `${semesterLabel(lastEntry)}까지 진행` : '4학년 2학기 수료'}</p></div><div class="resume-gpa"><strong>${gpaLabel(state.gpa)}</strong><span> / ${MAX_GPA}</span></div></div>${gradeChart()}</section>
     <section class="resume-section"><h3>경험 · 프로젝트</h3>${state.experiences.length ? state.experiences.map(item => `<p class="resume-experience"><span>${item.year}-${item.semester}</span><strong>${escape(item.title)}</strong><small>${escape(item.type)}</small></p>`).join('') : '<p>아직 등록한 경험이 없어요.</p>'}</section><p class="resume-footnote">실제로 고른 경험만 담았어요</p></article>
     <details class="history"><summary>내 선택과 생활 보기 <span>${state.history.length}개의 순간</span></summary>${statsPanel()}<ol>${state.history.map(entry => `<li><span>${entry.year}-${entry.semester}</span><p>${escape(entry.label)}</p></li>`).join('')}</ol></details>
     <section class="career-card"><p class="eyebrow">${career.kind === 'job' ? 'CAREER PATH' : 'EARLY ENDING'}</p><h2>${career.kind === 'job' ? '졸업 후 닮은 캐릭터' : '이번 이야기의 끝'}</h2><div class="ending-hero">${endingSvg(career.id, career.color, false, gender())}<div><p class="career-family">${escape(career.label)}</p><h3>${escape(career.title)}</h3></div></div><div class="career-field"><span>${career.kind === 'job' ? '함께 탐색할 취업 분야' : '엔딩 조건'}</span><strong>${escape(career.field)}</strong>${early ? `<p class="end-reasons">${state.end.reasons.map(id => `${escape(statLabel(id))} 0`).join(' / ')}</p>` : ''}${early && state.end.reasons.length > 1 ? '<p class="ref-note">동시에 0이 되어 돈 → 체력 → 멘탈 순서로 대표 엔딩을 정했어요.</p>' : ''}</div><p>${escape(career.description)}</p><p class="career-notice">${career.kind === 'job' ? '선택한 경험과 닮은 캐릭터의 후일담이에요. 적성 검사나 합격을 보증하지 않아요.' : '쌓은 경험은 사라지지 않아요. 아래 참고 직무와 공고도 그대로 살펴볼 수 있어요.'}</p></section>
-    <section class="jobs" aria-labelledby="jobs-title"><div class="section-heading"><h2 id="jobs-title">참고 공고</h2><span>${jobs.length} REFERENCES</span></div>${note ? `<p class="job-ref">${escape(note)}</p>` : ''}${jobs.map(job => `<a class="job-card" href="${escape(job.url)}" target="_blank" rel="noopener noreferrer" data-job="${job.id}"><div class="job-top"><span class="job-company"><span class="job-mark" aria-hidden="true">${escape([...job.company][0] || '')}</span>${escape(job.company)}</span><span class="badge">${escape(job.conditions[0])}</span></div><h3>${escape(job.title)}</h3><p>${escape(job.description)}</p><p class="job-conditions">${escape(job.conditions.slice(1).join(' · '))}</p><p class="job-date">${escape(job.deadlineLabel)} · ${escape(job.checkedAt)} 확인</p><span class="job-link">공고 원문 보기 <span aria-hidden="true">↗</span></span></a>`).join('')}<p class="muted jobs-note">11월 초에 확인한 기존 공고를 참고용으로 보여드려요. 지금 모집 중인 공고가 아닐 수 있으니 접수 여부와 조건은 원문에서 확인해주세요.</p></section>
+    <section class="jobs" id="jobs-section" data-run="${escape(state.runId)}" aria-labelledby="jobs-title">${jobsInner(career)}</section>
     <button class="primary replay-button" id="replay-button" data-replay="top">${instant ? '직접 나의 대학생활 만들어보기' : '다른 대학생활 만들어보기'} <span aria-hidden="true">↻</span></button>
-    <section class="feed-section" aria-labelledby="feed-title"><div class="section-heading"><h2 id="feed-title">다른 사람의 결과</h2><span>EXAMPLES</span></div><div class="feed-list">${feedCards(career)}</div><p class="muted jobs-note">아직 다른 참여자의 결과는 연결되지 않아 예시 카드만 보여드려요. 실제 사람의 기록이 아니에요.</p></section>
+    <section class="feed-section" aria-labelledby="feed-title"><div id="feed-live" data-run="${escape(state.runId)}">${feedInner(career)}</div>${publishBox()}</section>
     <section class="share-section" aria-labelledby="share-title"><h2 id="share-title">결과 카드 공유</h2><p class="muted">캐릭터·엔딩명·짧은 문구만 담아요. 이 결과를 다시 불러오는 링크는 없어요.</p><div class="share-actions"><button class="secondary" id="save-card" type="button">카드 이미지 저장</button><button class="secondary" id="copy-link" type="button">게임 링크 복사</button></div><p id="share-status" class="form-status" role="status"></p></section>
     <section class="suggestions" aria-labelledby="feedback-title"><h2 id="feedback-title">어떤 대학 생활이었나요?</h2><p class="muted">기억에 남은 순간이나 더 있었으면 하는 이야기를 남겨주세요.</p><form id="feedback-form" data-run="${escape(state.runId)}"><label for="feedback-text" class="sr-only">의견 (선택)</label><textarea id="feedback-text" maxlength="1000" rows="4" placeholder="연애 사건이 더 있었으면 좋겠어요…" aria-describedby="feedback-limit"></textarea>
     <label class="field-label email-label" for="feedback-email">이메일 <span>선택 · 입력하지 않아도 돼요</span></label><input id="feedback-email" name="email" type="email" maxlength="254" placeholder="name@example.com" autocomplete="email"><div class="feedback-actions"><span id="feedback-limit"><span id="character-count">0</span> / 1,000자</span><button class="secondary" id="send-feedback" type="submit">보내기 <span aria-hidden="true">↗</span></button></div><p id="feedback-status" class="form-status" role="status">의견이나 이메일 중 하나만 남겨도 괜찮아요.</p></form></section>
     <button class="text-button dex-open" id="dex-link">엔딩 도감 보기 (${readList('swai.dex').filter(id => careerById(id)).length} / ${content.careers.length})</button>
     <button class="primary replay-button" id="replay-bottom" data-replay="bottom">${instant ? '직접 나의 대학생활 만들어보기' : '다른 대학생활 만들어보기'} <span aria-hidden="true">↻</span></button></section>`;
-  document.querySelectorAll('[data-job]').forEach(link => link.addEventListener('click', () => { track('job_click', { job_id: link.dataset.job }); }));
+  document.querySelector('#publish-button')?.addEventListener('click', () => publishResult(state.runId));
+  syncPublish(state.runId); loadJobs(); loadFeed();
   const shareStatus = document.querySelector('#share-status');
   document.querySelector('#save-card').addEventListener('click', () => saveCard(career, shareStatus));
   document.querySelector('#copy-link').addEventListener('click', async () => {
