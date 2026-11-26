@@ -114,6 +114,36 @@
 .result-screen .publish-box .secondary:hover:not(:disabled), .result-screen .share-actions button:hover { background: #2a3b48; border-color: #5a7a78; }
 .result-screen .publish-box .jobs-note { margin-top: 10px; }
 
+/* T8: 둥근 dark 이력서 + 경험 요약, 안내 간격 */
+.result-screen .resume { font-family: "SUIT Variable", "Pretendard", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif; background: #17212e; color: #e6edf3; border: 1px solid #34495a; border-top: 1px solid #34495a; border-radius: 18px; box-shadow: none; padding: 22px 20px; }
+.result-screen .resume-top { border-bottom-color: #34495a; }
+.result-screen .resume-kicker { color: #8fb3aa; }
+.result-screen .resume-top p:not(.resume-kicker), .result-screen .resume-education p, .result-screen .resume-gpa span { color: #9fb0c3; }
+.result-screen .resume-seal { border-color: #4f7a70; color: #8fc4b3; }
+.result-screen .resume-section h3 { color: #8fc4b3; border-bottom-color: #2f3c4b; }
+.result-screen .gpa-baseline { stroke: #34495a; }
+.result-screen .gpa-line { stroke: #7fc8b2; }
+.result-screen .gpa-point { fill: #7fc8b2; }
+.result-screen .gpa-value { fill: #d5e6e0; }
+.result-screen .gpa-term { fill: #9fb0c3; }
+.result-screen .resume-footnote { color: #8d9db0; }
+.result-screen .exp-lead { font-size: 12px; color: #9fb0c3; margin-bottom: 8px; }
+.result-screen .exp-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+.result-screen .exp-card { padding: 12px 14px; border: 1px solid #2f3c4b; border-radius: 12px; background: #1c2735; min-width: 0; }
+.result-screen .exp-card h4 { font-size: 14px; line-height: 1.5; margin: 0; color: #e6edf3; overflow-wrap: anywhere; }
+.result-screen .exp-card .exp-detail { font-size: 12.5px; line-height: 1.6; color: #b3c0cc; margin: 4px 0 0; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.result-screen .exp-all { margin-top: 10px; }
+.result-screen .exp-all summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--accent); padding: 8px 0; }
+.result-screen .exp-all ol { list-style: none; margin: 0; padding: 0; }
+.result-screen .exp-all li { padding: 9px 0; border-top: 1px solid #2f3c4b; }
+.result-screen .exp-all .exp-meta { font-size: 11px; color: #8d9db0; margin: 0; }
+.result-screen .exp-all .exp-all-title { font-size: 13.5px; font-weight: 600; color: #e6edf3; margin: 2px 0 0; overflow-wrap: anywhere; }
+.result-screen .exp-all .exp-detail { font-size: 12.5px; line-height: 1.6; color: #b3c0cc; margin: 2px 0 0; overflow-wrap: anywhere; }
+.result-screen .feed-list + .jobs-note { margin-top: 14px; }
+.result-screen .jobs > .jobs-note, .result-screen .jobs .job-list + .jobs-note { margin-top: 14px; }
+.result-screen .publish-box > .secondary + .jobs-note { margin-top: 12px; }
+.result-screen .publish-box .form-status:not(:empty) { margin-top: 12px; }
+
 .result-screen .share-section { margin: 20px 0; padding: 22px; border: 1px solid var(--line); border-radius: 16px; background: #17212e; }
 .result-screen .share-section h2 { font-size: 17px; font-weight: 700; }
 .result-screen .share-section > p.muted { font-size: 13px; line-height: 1.65; margin-top: 6px; }

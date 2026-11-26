@@ -401,6 +401,21 @@ async function saveCard(career, status) {
   } catch { status.textContent = '이미지를 저장하지 못했어요. 잠시 뒤 다시 시도해주세요.'; }
 }
 
+// 이력서 경험: 실제 선택한 경험 최대 3개만 요약으로 보이고, 전체는 접힌 목록에 시간순 그대로 둔다(원배열은 변형하지 않는다).
+function pickExperiences(list, career) {
+  const withJob = list.filter(item => item.job);
+  const pool = career.kind === 'job' ? [...withJob.filter(item => item.job === career.id), ...withJob.filter(item => item.job !== career.id)] : withJob;
+  const chosen = new Set((pool.length ? pool : list).slice(0, 3));
+  return list.filter(item => chosen.has(item));
+}
+function experienceBlock(list, career) {
+  if (!list.length) return '<p>아직 등록한 경험이 없어요.</p>';
+  const meta = item => `${item.year}-${item.semester} · ${escape(item.type)}`;
+  const cards = pickExperiences(list, career).map(item => `<li class="exp-card"><h4>${escape(item.title)}</h4>${item.detail ? `<p class="exp-detail">${escape(item.detail)}</p>` : ''}</li>`).join('');
+  const all = list.map(item => `<li><p class="exp-meta">${meta(item)}</p><p class="exp-all-title">${escape(item.title)}</p>${item.detail ? `<p class="exp-detail">${escape(item.detail)}</p>` : ''}</li>`).join('');
+  return `<p class="exp-lead">선택에서 남긴 주요 경험</p><ul class="exp-cards">${cards}</ul><details class="exp-all"><summary>전체 경험 ${list.length}개 보기</summary><ol>${all}</ol></details>`;
+}
+
 // restoreScroll: 숫자면 기록에서 복원한 결과(진행 로직·트래킹·도감 기록은 다시 하지 않는다). 없으면 새 결과로 현재 기록 항목에 스냅샷을 남긴다.
 function showResult(restoreScroll) {
   const restored = typeof restoreScroll === 'number';
@@ -412,7 +427,7 @@ function showResult(restoreScroll) {
   app.innerHTML = `<section class="result-screen"><p class="eyebrow">MY NEXT CHAPTER</p><div class="graduation-heading"><h1 tabindex="-1">${instant ? '미리 만나보는<br>예시 이력서' : early ? '이야기가<br>일찍 끝났어요.' : '대학 생활이<br>한 장의 이력서가 되었어요.'}</h1><p class="muted">${instant ? '미리 준비한 캐릭터의 예시예요. 직접 선택하면 다른 기록이 남아요.' : early ? `${nameLabel()}의 ${state.history.length}번의 선택은 그대로 남았어요.` : `8번의 선택으로 남긴 ${nameLabel()}의 기록`}</p></div>
     <article class="resume" aria-labelledby="resume-title"><div class="resume-top"><div><p class="resume-kicker">CURRICULUM VITAE</p><h2 id="resume-title">${nameLabel()}</h2><p>컴퓨터공학 전공 · ${early ? '재학 중' : '졸업'}</p></div><span class="resume-seal">${early ? 'TO BE<br>CONTINUED' : 'CLASS<br>COMPLETE'}</span></div>
     <section class="resume-section"><h3>학력</h3><div class="resume-education"><div><strong>${early ? '컴퓨터공학과 재학' : '컴퓨터공학 학사'}</strong><p>${early ? `${semesterLabel(lastEntry)}까지 진행` : '4학년 2학기 수료'}</p></div><div class="resume-gpa"><strong>${gpaLabel(state.gpa)}</strong><span> / ${MAX_GPA}</span></div></div>${gradeChart()}</section>
-    <section class="resume-section"><h3>경험 · 프로젝트</h3>${state.experiences.length ? state.experiences.map(item => `<div class="resume-experience"><p class="exp-meta">${item.year}-${item.semester} · ${escape(item.type)}</p><h4>${escape(item.title)}</h4>${item.detail ? `<p class="exp-detail">${escape(item.detail)}</p>` : ''}</div>`).join('') : '<p>아직 등록한 경험이 없어요.</p>'}</section><p class="resume-footnote">실제로 고른 경험만 담았어요</p></article>
+    <section class="resume-section"><h3>경험 · 프로젝트</h3>${experienceBlock(state.experiences, career)}</section><p class="resume-footnote">실제로 고른 경험만 담았어요</p></article>
     <details class="history"><summary>내 선택과 생활 보기 <span>${state.history.length}개의 순간</span></summary>${statsPanel()}<ol>${state.history.map(entry => `<li><span>${entry.year}-${entry.semester}</span><p>${escape(entry.label)}</p></li>`).join('')}</ol></details>
     <section class="career-card"><p class="eyebrow">${career.kind === 'job' ? 'CAREER PATH' : 'EARLY ENDING'}</p><h2>${career.kind === 'job' ? '졸업 후 닮은 캐릭터' : '이번 이야기의 끝'}</h2><div class="ending-hero">${endingSvg(career.id, career.color, false, gender())}<div>${career.label !== career.title ? `<p class="career-family">${escape(career.label)}</p>` : ''}<h3>${escape(career.title)}</h3></div></div><div class="career-field"><span>${career.kind === 'job' ? '함께 탐색할 취업 분야' : '엔딩 조건'}</span><strong>${escape(career.field)}</strong>${early ? `<p class="end-reasons">${state.end.reasons.map(id => `${escape(statLabel(id))} 0`).join(' / ')}</p>` : ''}${early && state.end.reasons.length > 1 ? '<p class="ref-note">동시에 0이 되어 돈 → 체력 → 멘탈 순서로 대표 엔딩을 정했어요.</p>' : ''}</div><p>${escape(career.description)}</p><p class="career-notice">${career.kind === 'job' ? '선택한 경험과 닮은 캐릭터의 후일담이에요. 적성 검사나 합격을 보증하지 않아요.' : '쌓은 경험은 사라지지 않아요. 아래 참고 직무와 공고도 그대로 살펴볼 수 있어요.'}</p></section>
     <section class="jobs" id="jobs-section" data-run="${escape(state.runId)}" aria-labelledby="jobs-title">${jobsInner(career)}</section>
