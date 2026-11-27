@@ -139,7 +139,7 @@ function showStart() {
   app.innerHTML = `<section class="start-screen"><div class="eyebrow"><span class="status-dot"></span> CAMPUS LIFE SIMULATOR</div>
     <h1 tabindex="-1">컴공으로<br><span>살아남기<span class="cursor" aria-hidden="true">_</span></span></h1>
     <section class="hook" aria-label="신입 개발자 공고 변화"><p class="hook-main">신입 개발자 공고, 절반 넘게 줄었다. <strong>53.5%</strong></p>
-      <p class="hook-basis">국내 한 대형 플랫폼 · 2022년 월평균 → 2025년 1월 신입 개발자 공고</p>
+      <p class="hook-basis">국내 대형 플랫폼 · 2022년 월평균 → 2025년 1월 신입 개발자 공고</p>
       <details class="hook-details"><summary>기준·출처</summary><p class="hook-meta">53.5% · 국내 한 플랫폼 신입 개발자 공고 · 2022 월평균 → 2025.01 · 2026-10-20 · <a href="https://korean-labor-market-after-ai.vercel.app/" target="_blank" rel="noopener noreferrer">원문</a></p><p class="hook-meta">약 65% · SignalFire 추적 주요 테크기업 신졸·초급 채용 · 2019 대비 · 2026-06-22 · <a href="https://www.signalfire.com/blog/signalfire-state-of-talent-report-2026" target="_blank" rel="noopener noreferrer">원문</a></p></details>
       <p class="hook-promise">게임 속 경험에서, 현실의 진로 탐색으로.</p></section>
     <p class="intro">3학년의 시작부터 졸업까지.<br>과제도, 연애도, 취업 준비도 내 선택대로.</p>
@@ -287,7 +287,7 @@ function showGrade() {
   }));
 }
 
-// 직무별 참고 공고: 기존 11월 초 스냅샷만 쓴다. 공고가 없는 직무·조기 엔딩은 인접/참고 직무의 기존 공고를 안내한다.
+// 직무별 참고 공고: content.json의 최신 확인 스냅샷을 쓴다. 조기 엔딩은 참고 직무의 공고를 안내한다.
 // pool: 공고 목록(각 항목에 careerId). 직접 공고 → related 공고 → 조기 엔딩의 reference 직무 순서는 기존과 같다.
 function jobsIn(career, pool) {
   const direct = pool.filter(job => job.careerId === career.id);
@@ -297,13 +297,17 @@ function jobsIn(career, pool) {
   const reference = careerById(career.reference), inner = jobsIn(reference, pool);
   return { jobs: inner.jobs, note: `이 엔딩의 참고 직무는 ${reference.label}예요. ${inner.note}`.trim() };
 }
+// 한국 날짜 기준 마감일 당일까지 유효. 로컬 확인일(content.jobsCheckedAt)보다 오래된 원격 행은 무시한다.
 function jobsFor(career) {
-  if (remoteJobs?.length) { const found = jobsIn(career, remoteJobs); if (found.jobs.length) return found; }
-  return jobsIn(career, content.careers.flatMap(item => (item.jobs || []).map(job => ({ ...job, careerId: item.id }))));
+  const today = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
+  const open = job => !job.deadline || job.deadline >= today;
+  const fresh = (remoteJobs || []).filter(job => job.checkedAt >= (content.jobsCheckedAt || '') && open(job));
+  if (fresh.length) { const found = jobsIn(career, fresh); if (found.jobs.length) return found; }
+  return jobsIn(career, content.careers.flatMap(item => (item.jobs || []).map(job => ({ ...job, careerId: item.id }))).filter(open));
 }
 function jobsInner(career) {
   const { jobs, note } = jobsFor(career);
-  return `<div class="section-heading"><h2 id="jobs-title">실제 채용공고</h2><span>${jobs.length}개</span></div>${note ? `<p class="job-ref">${escape(note)}</p>` : ''}${jobs.map(job => `<a class="job-card" href="${escape(job.url)}" target="_blank" rel="noopener noreferrer" data-job="${escape(job.id)}"><div class="job-top"><span class="job-company">${escape(job.company)}</span><span class="badge">${escape(job.conditions[0])}</span></div><h3>${escape(job.title)}</h3><p>${escape(job.description)}</p><p class="job-conditions">${escape(job.conditions.slice(1).join(' · '))}</p><p class="job-date">${escape(job.deadlineLabel)} · ${escape(job.checkedAt)} 확인</p><span class="job-link">공고 원문 보기 <span aria-hidden="true">↗</span></span></a>`).join('')}<p class="muted jobs-note">11월 초에 확인한 기존 공고를 참고용으로 보여드려요. 지금 모집 중인 공고가 아닐 수 있으니 접수 여부와 조건은 원문에서 확인해주세요.</p>`;
+  return `<div class="section-heading"><h2 id="jobs-title">실제 채용공고</h2><span>${jobs.length}개</span></div>${note ? `<p class="job-ref">${escape(note)}</p>` : ''}${jobs.length ? '' : '<p class="muted">이번에 확인한 공고 중 이 직무에 연결할 수 있는 모집 공고가 없어요.</p>'}${jobs.map(job => `<a class="job-card" href="${escape(job.url)}" target="_blank" rel="noopener noreferrer" data-job="${escape(job.id)}"><div class="job-top"><span class="job-company">${escape(job.company)}</span><span class="badge">${escape(job.conditions[0])}</span></div><h3>${escape(job.title)}</h3><p>${escape(job.description)}</p><p class="job-conditions">${escape(job.conditions.slice(1).join(' · '))}</p><p class="job-date">${escape(job.deadlineLabel)} · ${escape(job.checkedAt)} 확인</p><span class="job-link">공고 원문 보기 <span aria-hidden="true">↗</span></span></a>`).join('')}<p class="muted jobs-note">${escape(content.jobsCheckedAt || '')}에 확인한 공고를 참고용으로 보여드려요. 마감일이 바뀌거나 조기 종료될 수 있으니 접수 여부와 조건은 원문에서 확인해주세요.</p>`;
 }
 // 비동기 응답은 지금 화면의 같은 run 영역에만 반영한다. 전체 결과 화면은 다시 그리지 않는다.
 function refreshJobs() {
