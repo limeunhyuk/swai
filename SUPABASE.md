@@ -8,10 +8,12 @@
 1. Supabase 대시보드 → SQL Editor에서 새 쿼리를 열어요.
 2. `supabase/setup.sql` 전체를 붙여넣고 한 번 실행해요. 한 트랜잭션이라 중간에 실패하면 전부 취소돼요. 다시 실행해도 안전해요.
 3. 만들어지는 것: `public.swai_jobs`(참고 공고), `public.swai_results`(공개 결과), 함수 `public.swai_publish_result`.
-4. 처음 들어가는 내용: 2026-11-27에 확인한 **참고 공고 10개**(content.json과 같음). **결과는 0행**이에요.
+4. 처음 들어가는 내용: 2026-11-27에 확인한 **참고 공고 29개**(content.json과 같음). **결과는 0행**이에요.
 
-## 공고 갱신(2026-11-27, 수동)
-- 이미 setup.sql을 적용한 DB는 `supabase/jobs-20261127.sql`을 SQL Editor에서 한 번 실행해요. 기존 공고 행은 `active=false`로 남기고 10개를 `active=true`로 넣어요. **아직 실행하지 않았어요.**
+## 직무 4개 추가·공고 29개 갱신(2026-11-27, 수동 · 운영 미적용)
+- 이미 setup.sql을 적용한 DB는 `supabase/careers-jobs-20261127.sql`을 SQL Editor에서 **직접 한 번 실행해야** 새 직무(backend·frontend·data·mobile)의 결과를 저장할 수 있어요. setup.sql을 다시 실행해도 기존 테이블의 check 제약은 바뀌지 않아요.
+- 이 파일은 한 트랜잭션에서 `swai_jobs_career_id_check`·`swai_results_ending_id_check`를 정상 10/조기 3 기준으로 교체하고, 기존 공고 행은 지우지 않고 `active=false`로 둔 뒤 29개를 `active=true`로 넣어요. 결과 행·발행 ID·권한·RLS·RPC는 건드리지 않아요.
+- **아직 실행하지 않았고 배포도 하지 않았어요.** 적용 전에는 새 직무 결과를 공개 저장하려 하면 DB가 거절해요(앱은 기존처럼 로컬 공고로 동작해요). 이전 `supabase/jobs-20261127.sql`은 과거 파일로 남겨 두었어요.
 - 앱은 확인일이 2026-11-27보다 오래된 원격 공고를 무시해요. 갱신 전의 11월 2일 행이 최신 로컬 공고를 덮어쓰지 않게 하려는 거예요. 마감일이 지난 공고도 표시하지 않아요.
 5. Data API가 켜져 있어야 해요. 자동 테이블 권한은 꺼져 있을 수 있어 SQL이 권한과 RLS를 직접 설정해요(대시보드 설정은 확인하지 않았어요).
 

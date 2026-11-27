@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { INITIAL_GPA, MAX_GPA, createGame, choose, advance, rollGrade, currentScene, resultCareer, createExample, leadingJob, pickScenes, slotCandidates, availableChoices } from '../public/game.js';
+import { isOpen, isDirect, mergeJobs, directJobs, pickJobs } from '../public/jobs.js';
 const content = JSON.parse(await readFile(new URL('../public/content.json', import.meta.url), 'utf8'));
-const JOBS = ['ai', 'game', 'recommend', 'security', 'sre', 'public'], EARLY = ['rider', 'leave', 'rest'];
+const JOBS = ['ai', 'game', 'recommend', 'security', 'sre', 'public', 'backend', 'frontend', 'data', 'mobile'], EARLY = ['rider', 'leave', 'rest'];
 const STUDY = ['study', 'making', 'teamwork', 'inquiry'], LIFE = ['money', 'stamina', 'mental'];
 // 선택 실행: `node scripts/check-game.mjs <section>`으로 실패한 부분만 다시 확인할 수 있다. 섹션: content, replay, rules, paths, jobs, tracking
 const only = process.argv[2];
@@ -14,9 +15,10 @@ await section('content', () => {
   assert.deepEqual(content.stats.map(stat => stat.id), [...STUDY, ...LIFE], '공부4+생활3, 총 7스탯');
   for (const stat of content.stats) assert.deepEqual([stat.initial, stat.min, stat.max], [stat.id === 'stamina' ? 6 : LIFE.includes(stat.id) ? 5 : 0, 0, 10]);
   for (const [names, expected] of [[{}, '김컴공'], [{ surname: '박' }, '박컴공'], [{ givenName: '민수' }, '김민수'], [{ surname: ' ', givenName: ' ' }, '김컴공']]) assert.equal(createGame(content, names).profile.name, expected);
-  // 16사건/48선택, 학기별 진로·일상 각 두 후보
+  // 16사건/64선택(진로 8사건 × 5, 일상 8사건 × 3), 학기별 진로·일상 각 두 후보
   assert.equal(content.scenes.length, 16);
-  assert.equal(content.scenes.reduce((sum, scene) => sum + scene.choices.length, 0), 48);
+  assert.equal(content.scenes.reduce((sum, scene) => sum + scene.choices.length, 0), 64);
+  for (const scene of content.scenes) assert.equal(scene.choices.length, scene.kind === '진로' ? 5 : 3);
   for (const semester of content.semesters) {
     for (const [key, kind] of [['career', '진로'], ['life', '일상']]) {
       assert.equal(semester[key].length, 2);
@@ -69,7 +71,7 @@ await section('rules', () => {
   assert.equal(rested.end, null); assert.deepEqual([rested.stats.money, rested.stats.stamina, rested.stats.mental], [1, 2, 2]);
   assert.deepEqual(STUDY.map(id => rested.stats[id]), [0, 0, 0, 0]); assert.equal(rested.experiences.length, 0); assert.equal(rested.sceneIndex, 0);
   assert(availableChoices(content, rested).some(item => item.id === 'rest_skip'), '선택 뒤에도 고른 선택 보존'); assert.equal(rested.history.at(-1).choiceId, 'rest_skip');
-  assert.equal(availableChoices(content, createGame(content, {}, () => 0.5)).length, 3, '평소에는 회복 선택이 보이지 않음');
+  assert.equal(availableChoices(content, createGame(content, {}, () => 0.5)).length, 5, '평소에는 회복 선택이 보이지 않음(진로 5선택)');
   const experience = jobs => ({ experiences: jobs.map(job => ({ job })) });
   assert.equal(leadingJob(experience(['ai', 'sre', 'ai', 'sre'])), 'sre'); assert.equal(leadingJob(experience(['sre', 'ai', 'ai'])), 'ai'); assert.equal(leadingJob(experience(['ai', 'game'])), 'game');
   // 학점 룰렛은 학업·탐구를 조금 반영하되 직무 판정은 experiences만 본다.
@@ -77,7 +79,7 @@ await section('rules', () => {
   assert(grade(10) > grade(0)); assert(grade(10) <= MAX_GPA);
 });
 
-// 대표 9경로: 정상 6직무·조기 3종을 수치 손계산으로 정한 고정 선택 목록으로 실행한다(random 0.5 → 각 자리의 두 번째 후보).
+// 대표 9경로: 정상 6직무(ai·security·backend·frontend·data·mobile)·조기 3종을 수치 손계산으로 정한 고정 선택 목록으로 실행한다(random 0.5 → 각 자리의 두 번째 후보).
 await section('paths', () => {
   function play(ids) {
     let state = createGame(content, {}, () => 0.5);
@@ -89,11 +91,11 @@ await section('paths', () => {
     return { state, steps: ids.length };
   }
   for (const [ending, ids] of [
-    ['game', ['c31b_2', 'l31b_3', 'c32b_1', 'l32b_3', 'c41b_1', 'l41b_3', 'c42b_1', 'l42b_3']],
-    ['recommend', ['c31b_3', 'l31b_3', 'c32b_1', 'l32b_3', 'c41b_2', 'l41b_3', 'c42b_1', 'l42b_3']],
+    ['backend', ['c31b_1', 'l31b_2', 'c32b_4', 'l32b_3', 'c41b_4', 'l41b_3', 'c42b_2', 'l42b_2']],
+    ['frontend', ['c31b_4', 'l31b_2', 'c32b_1', 'l32b_3', 'c41b_5', 'l41b_3', 'c42b_1', 'l42b_2']],
+    ['data', ['c31b_1', 'l31b_2', 'c32b_5', 'l32b_3', 'c41b_1', 'l41b_3', 'c42b_4', 'l42b_2']],
+    ['mobile', ['c31b_5', 'l31b_2', 'c32b_1', 'l32b_3', 'c41b_2', 'l41b_3', 'c42b_5', 'l42b_2']],
     ['security', ['c31b_1', 'l31b_2', 'c32b_1', 'l32b_3', 'c41b_1', 'l41b_3', 'c42b_2', 'l42b_1']],
-    ['sre', ['c31b_1', 'l31b_2', 'c32b_3', 'l32b_3', 'c41b_3', 'l41b_3', 'c42b_2', 'l42b_2']],
-    ['public', ['c31b_1', 'l31b_2', 'c32b_2', 'l32b_3', 'c41b_1', 'l41b_3', 'c42b_3', 'l42b_2']],
     ['ai', ['c31b_1', 'l31b_2', 'c32b_1', 'l32b_3', 'c41b_1', 'l41b_3', 'c42b_1', 'l42b_2']]
   ]) {
     const { state, steps } = play(ids);
@@ -120,14 +122,40 @@ await section('paths', () => {
 });
 
 await section('jobs', () => {
-  // 공고·참고 형식: 기존 11월 초 스냅샷만 사용
-  const allJobs = content.careers.flatMap(item => item.jobs || []);
+  // 공고 풀 29개(2026-11-27 확인): 직무별 개수·직접 공고 2개 이상·원문 조건·형식, 그리고 순수 선택 함수의 소수 단언
+  assert.equal(content.jobsCheckedAt, '2026-11-27'); assert.equal(content.jobsTargetDate, '2026-12-11');
+  const local = content.careers.flatMap(item => (item.jobs || []).map(job => ({ ...job, careerId: item.id })));
+  assert.equal(local.length, 29); assert.equal(new Set(local.map(job => job.id)).size, 29, '같은 공고 중복 배치 없음');
+  assert.deepEqual(Object.fromEntries(JOBS.map(id => [id, local.filter(job => job.careerId === id).length])), { ai: 3, game: 2, recommend: 4, security: 4, sre: 5, public: 2, backend: 3, frontend: 2, data: 2, mobile: 2 });
+  assert.deepEqual(local.filter(job => !isDirect(job)).map(job => job.id).sort(), ['ebiztech-cloud-new', 'elice-cloud-fullstack', 'elice-devops', 'oliveyoung-recommend-infra', 'upstage-enterprise-intern']);
   for (const career of content.careers) {
     assert(career.title && career.field && career.hint && career.line && career.color);
     if (career.kind === 'early') assert(content.careers.find(item => item.id === career.reference && item.kind === 'job'));
-    for (const id of career.related || []) assert(allJobs.some(job => job.id === id));
-    for (const job of career.jobs || []) { assert.match(job.url, /^https:\/\//); assert.equal(job.checkedAt, '2026-11-02'); assert.match(job.deadlineLabel, /11월 초 확인 당시/); }
+    else assert(directJobs(career.id, local).length >= 2, '직무마다 직접 공고 2개 이상');
   }
+  for (const job of local) {
+    assert.match(job.url, /^https:\/\//); assert.equal(job.checkedAt, content.jobsCheckedAt); assert(Array.isArray(job.conditions) && job.conditions.length === 3 && job.deadlineLabel);
+    assert(job.deadline === null || /^\d{4}-\d{2}-\d{2}$/.test(job.deadline)); assert('careerId' in job && !('careerId' in content.careers.find(item => item.id === job.careerId).jobs.find(item => item.id === job.id)), 'careerId는 직무 배열 위치로만 표현');
+  }
+  assert.match(local.find(job => job.id === 'ksponco-it-replacement').deadlineLabel, /2026\.12\.11 13:00/); assert.match(local.find(job => job.id === 'tacss-system-engineer').deadlineLabel, /2026\.12\.17 10:00/);
+  // 유효 기준: 날짜 단위(당일 마감 유효), 목표일 전 마감·지난 마감 제외, 미기재는 열림
+  assert.equal(isOpen({ deadline: '2026-12-11' }, '2026-12-11', '2026-12-11'), true); assert.equal(isOpen({ deadline: '2026-12-11' }, '2026-12-12', '2026-12-11'), false);
+  assert.equal(isOpen({ deadline: '2026-12-10' }, '2026-11-27', '2026-12-11'), false); assert.equal(isOpen({ deadline: null }, '2026-12-11', '2026-12-11'), true);
+  assert.equal(isOpen({ deadline: null, startDate: '2026-12-01' }, '2026-11-27'), false);
+  // 합치기: 오래된 원격 무시, 더 최신 원격이 로컬을 대체한 뒤 필터(만료된 최신 원격이 로컬을 되살리지 않음), 모르는 직무 무시
+  const careerIds = JOBS, a = { id: 'x', careerId: 'ai', checkedAt: '2026-11-27', deadline: null }, options = { checkedAt: '2026-11-27', careerIds };
+  assert.deepEqual(mergeJobs([a], [{ ...a, careerId: 'sre', checkedAt: '2026-11-02' }], options), [a]);
+  assert.equal(mergeJobs([a], [{ ...a, title: 'new', checkedAt: '2026-11-28' }], options)[0].title, 'new'); assert.equal(mergeJobs([a], [{ ...a, title: 'same' }], options)[0].title, undefined, '확인일 동률은 로컬');
+  assert.equal(mergeJobs([a], [{ ...a, checkedAt: '2026-11-28', deadline: '2026-11-01' }], options).filter(job => isOpen(job, '2026-11-27')).length, 0);
+  assert.equal(mergeJobs([a], [{ id: 'y', careerId: 'unknown', checkedAt: '2026-11-28' }], options).length, 1);
+  // 선택: 직접 공고만, 최대 2개·중복 없음, 유효한 기존 선택은 유지하고 빠진 칸만 보충
+  const sre = directJobs('sre', local), ai = directJobs('ai', local);
+  assert.deepEqual(pickJobs(sre, [], () => 0.99).sort(), ['daangn-cluster-sre', 'elice-sre']); assert.equal(pickJobs(directJobs('public', local), [], () => 0).length, 2);
+  assert.deepEqual(pickJobs(ai, [], () => 0), ['upstage-agents', 'upstage-agent-workflows']);
+  assert.deepEqual(pickJobs(ai, ['elice-agent-platform'], () => 0), ['elice-agent-platform', 'upstage-agents'], '유효한 기존 선택 유지');
+  assert.deepEqual(pickJobs(ai, ['gone', 'elice-agent-platform', 'elice-agent-platform'], () => 0), ['elice-agent-platform', 'upstage-agents'], '빠진 선택만 중복 없이 보충');
+  assert.deepEqual(pickJobs(ai.slice(0, 1), undefined, () => 0), ['upstage-agents'], '후보가 모자라면 가능한 수만');
+  assert.deepEqual(pickJobs(ai, ['upstage-agents'], () => 0, 1), ['upstage-agents'], '보류 칸이 있으면 남은 칸 수만큼만 보충');
 });
 
 await section('tracking', async () => {
@@ -144,4 +172,4 @@ await section('tracking', async () => {
   assert.equal(await trackerAt('https://savecs.netlify.app/').available(), true); assert.equal(calls, 1);
 });
 
-console.log(`PASS${only ? ` (${only})` : ''} · 대표 9경로(정상6/조기3)+UI 예시3 · 7스탯(공부4+생활3)·16사건/48선택·재플레이/노출·동률·마지막선택0·동시0·중복선택 방지·클램프·로컬 기록 차단(원격 요청 0) (대량 조합 검사 없음)`);
+console.log(`PASS${only ? ` (${only})` : ''} · 대표 9경로(정상6/조기3)+UI 예시3 · 정상 직무10·공고29·7스탯(공부4+생활3)·16사건/64선택·재플레이/노출·동률·마지막선택0·동시0·중복선택 방지·클램프·로컬 기록 차단(원격 요청 0) (대량 조합 검사 없음)`);

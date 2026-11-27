@@ -20,7 +20,7 @@ export function normalizeJob(row) {
   const url = safeUrl(data.url);
   const conditions = Array.isArray(data.conditions) ? data.conditions.filter(item => typeof item === 'string') : [];
   if (!url || !conditions.length || !text(data.company, 100) || !text(data.title, 200) || !text(data.description, 500) || !text(data.checkedAt, 20) || !text(data.deadlineLabel, 100)) return null;
-  return { id: row.id, careerId: row.career_id, company: data.company, title: data.title, description: data.description, conditions, url, checkedAt: data.checkedAt, deadline: data.deadline ?? null, deadlineLabel: data.deadlineLabel };
+  return { id: row.id, careerId: row.career_id, company: data.company, title: data.title, description: data.description, conditions, url, checkedAt: data.checkedAt, deadline: data.deadline ?? null, deadlineLabel: data.deadlineLabel, ...(data.fit === 'adjacent' ? { fit: 'adjacent' } : {}), ...(typeof data.startDate === 'string' ? { startDate: data.startDate } : {}) };
 }
 
 export function createSupabase({ fetchImpl = globalThis.fetch?.bind(globalThis), location = globalThis.location, timeoutMs = 6000 } = {}) {

@@ -2,6 +2,7 @@ import { INITIAL_GPA, MAX_GPA, createGame, choose, advance, rollGrade, currentSc
 import { createTracker, readLocal, writeLocal, makeId } from './tracking.js';
 import { characterSvg, stageSvg, stageLabel, endingSvg, endingInner } from './character.js';
 import { createSupabase, isPublishId } from './supabase.js';
+import { kstToday, isOpen, mergeJobs, directJobs, pickJobs } from './jobs.js';
 
 const remote = createSupabase();
 const app = document.querySelector('#app');
@@ -24,13 +25,13 @@ const publishRun = id => { if (!publishRuns.has(id)) publishRuns.set(id, { publi
 const publishSnap = id => { const run = publishRuns.get(id); return run?.publishId ? { id: run.publishId, done: run.done } : undefined; };
 const BLOCK_MESSAGE = { origin: '이 주소에서는 결과를 공개하지 않아요. 공개 저장은 실제 게임 주소에서만 돼요.', test: '테스트·미리보기로 열려 있어 결과를 공개하지 않아요.' };
 // Supabase 공개 데이터: 공고(DB 우선, 실패·빈 값이면 content.json 기존 공고)와 최근 공개 결과 3개(없으면 예시 카드).
-let remoteJobs = null, jobsLoading = false, jobsFailedAt = 0, remoteFeed = [], feedStatus = 'loading', feedSeq = 0;
+let remoteJobs = null, jobsSettled = false, jobsLoading = false, jobsFailedAt = 0, remoteFeed = [], feedStatus = 'loading', feedSeq = 0;
 
 // 브라우저 기록: 결과·도감만 최소 스냅샷으로 history.state에 둔다. 게임 선택마다 항목을 쌓지 않고, 뒤로가기를 막지 않는다.
 const plain = () => { if (history.state) history.replaceState(null, ''); };
 const snapshot = () => ({
   view: 'result', scroll: 0, mode: state.mode, runId: state.runId, profile: state.profile, gender: gender(), scenes: state.scenes.map(scene => scene.id), stats: state.stats, end: state.end,
-  history: state.history, experiences: state.experiences, grades: state.grades, gpa: state.gpa, careerId: state.career.id, publish: publishSnap(state.runId)
+  history: state.history, experiences: state.experiences, grades: state.grades, gpa: state.gpa, careerId: state.career.id, publish: publishSnap(state.runId), jobs: jobPicks.get(state.runId)
 });
 const saveScroll = () => { if (history.state?.view === 'result') history.replaceState({ ...history.state, scroll: Math.round(scrollY) }, ''); };
 function restoreState(snap) {
@@ -40,6 +41,7 @@ function restoreState(snap) {
   clearInterval(instantTimer); clearTimeout(gradeTimer);
   profile = { ...profile, gender: snap.gender === 'f' ? 'f' : 'm' };
   state = { screen: 'result', sceneIndex: scenes.length - 1, selected: true, mode: snap.mode, runId: snap.runId, profile: snap.profile, scenes, stats: snap.stats, end: snap.end, history: snap.history, experiences: snap.experiences || [], grades: snap.grades || [], gpa: snap.gpa, career };
+  if (!jobPicks.has(snap.runId) && Array.isArray(snap.jobs)) jobPicks.set(snap.runId, snap.jobs.filter(id => typeof id === 'string').slice(0, 2));
   if (isPublishId(snap.publish?.id)) { const run = publishRun(snap.runId); run.publishId ||= snap.publish.id; if (snap.publish.done) run.done = true; }
   // 전송 중 도감 등으로 이동해 결과 기록에 반영되지 못한 공개 상태를, 이 run의 현재 결과 기록에 동기화한다.
   const memory = publishRuns.get(snap.runId);
@@ -287,27 +289,30 @@ function showGrade() {
   }));
 }
 
-// 직무별 참고 공고: content.json의 최신 확인 스냅샷을 쓴다. 조기 엔딩은 참고 직무의 공고를 안내한다.
-// pool: 공고 목록(각 항목에 careerId). 직접 공고 → related 공고 → 조기 엔딩의 reference 직무 순서는 기존과 같다.
-function jobsIn(career, pool) {
-  const direct = pool.filter(job => job.careerId === career.id);
-  if (direct.length) return { jobs: direct, note: '' };
-  if (career.related) return { jobs: pool.filter(job => career.related.includes(job.id)), note: career.relation };
-  if (!career.reference) return { jobs: [], note: '' };
-  const reference = careerById(career.reference), inner = jobsIn(reference, pool);
-  return { jobs: inner.jobs, note: `이 엔딩의 참고 직무는 ${reference.label}예요. ${inner.note}`.trim() };
-}
-// 한국 날짜 기준 마감일 당일까지 유효. 로컬 확인일(content.jobsCheckedAt)보다 오래된 원격 행은 무시한다.
+// 직무별 참고 공고: content.json의 최신 확인 스냅샷과 원격 공고를 id로 합쳐 유효한 직접 공고(인접 직무 제외)만 후보로 둔다.
+// 조기 엔딩은 reference 직무의 직접 공고를 안내한다. 규칙 함수는 jobs.js에 있다.
 function jobsFor(career) {
-  const today = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
-  const open = job => !job.deadline || job.deadline >= today;
-  const fresh = (remoteJobs || []).filter(job => job.checkedAt >= (content.jobsCheckedAt || '') && open(job));
-  if (fresh.length) { const found = jobsIn(career, fresh); if (found.jobs.length) return found; }
-  return jobsIn(career, content.careers.flatMap(item => (item.jobs || []).map(job => ({ ...job, careerId: item.id }))).filter(open));
+  const local = content.careers.flatMap(item => (item.jobs || []).map(job => ({ ...job, careerId: item.id })));
+  const merged = mergeJobs(local, remoteJobs, { checkedAt: content.jobsCheckedAt || '', careerIds: content.careers.map(item => item.id) });
+  const today = kstToday(), open = merged.filter(job => isOpen(job, today, content.jobsTargetDate || ''));
+  const source = career.reference ? careerById(career.reference) : career;
+  return { jobs: source ? directJobs(source.id, open) : [], note: career.reference && source ? `이 엔딩의 참고 직무는 ${source.label}예요.` : '' };
+}
+// 결과 화면에 보일 공고(최대 2개)는 run별로 한 번 고르고 history snapshot에 ID만 남긴다. 유효한 기존 선택은 유지하고 빠진 칸만 보충한다.
+const jobPicks = new Map();
+// 복원된 선택 중 지금 후보에 없는 ID는 원격 조회가 확정(jobsSettled)되기 전까지 보류로 두고 지우지 않는다. 보류 칸은 보충하지 않으며 카드도 그리지 않는다.
+function pickedJobs(career) {
+  const { jobs: all, note } = jobsFor(career), kept = jobPicks.get(state.runId) || [];
+  const pending = jobsSettled ? [] : kept.filter(id => !all.some(job => job.id === id));
+  const known = pickJobs(all, kept.filter(id => !pending.includes(id)), Math.random, 2 - pending.length);
+  const ids = [...kept.filter(id => pending.includes(id) || known.includes(id)), ...known.filter(id => !kept.includes(id))].slice(0, 2);
+  jobPicks.set(state.runId, ids);
+  if (history.state?.view === 'result' && history.state.runId === state.runId && history.state.jobs?.join() !== ids.join()) history.replaceState({ ...history.state, jobs: ids }, '');
+  return { jobs: ids.map(id => all.find(job => job.id === id)).filter(Boolean), total: all.length, note, pending: pending.length };
 }
 function jobsInner(career) {
-  const { jobs, note } = jobsFor(career);
-  return `<div class="section-heading"><h2 id="jobs-title">실제 채용공고</h2><span>${jobs.length}개</span></div>${note ? `<p class="job-ref">${escape(note)}</p>` : ''}${jobs.length ? '' : '<p class="muted">이번에 확인한 공고 중 이 직무에 연결할 수 있는 모집 공고가 없어요.</p>'}${jobs.map(job => `<a class="job-card" href="${escape(job.url)}" target="_blank" rel="noopener noreferrer" data-job="${escape(job.id)}"><div class="job-top"><span class="job-company">${escape(job.company)}</span><span class="badge">${escape(job.conditions[0])}</span></div><h3>${escape(job.title)}</h3><p>${escape(job.description)}</p><p class="job-conditions">${escape(job.conditions.slice(1).join(' · '))}</p><p class="job-date">${escape(job.deadlineLabel)} · ${escape(job.checkedAt)} 확인</p><span class="job-link">공고 원문 보기 <span aria-hidden="true">↗</span></span></a>`).join('')}<p class="muted jobs-note">${escape(content.jobsCheckedAt || '')}에 확인한 공고를 참고용으로 보여드려요. 마감일이 바뀌거나 조기 종료될 수 있으니 접수 여부와 조건은 원문에서 확인해주세요.</p>`;
+  const { jobs, total, note, pending } = pickedJobs(career);
+  return `<div class="section-heading"><h2 id="jobs-title">실제 채용공고</h2><span>${total > jobs.length ? `전체 ${total}개 중 ${jobs.length}개` : `${jobs.length}개`}</span></div>${note ? `<p class="job-ref">${escape(note)}</p>` : ''}${pending ? '<p class="muted">골라 둔 공고 일부를 확인하는 중이에요.</p>' : jobs.length ? '' : '<p class="muted">이번에 확인한 공고 중 이 직무에 연결할 수 있는 모집 공고가 없어요.</p>'}${jobs.map(job => `<a class="job-card" href="${escape(job.url)}" target="_blank" rel="noopener noreferrer" data-job="${escape(job.id)}"><div class="job-top"><span class="job-company">${escape(job.company)}</span><span class="badge">${escape(job.conditions[0])}</span></div><h3>${escape(job.title)}</h3><p>${escape(job.description)}</p><p class="job-conditions">${escape(job.conditions.slice(1).join(' · '))}</p><p class="job-date">${escape(job.deadlineLabel)} · ${escape(job.checkedAt)} 확인</p><span class="job-link">공고 원문 보기 <span aria-hidden="true">↗</span></span></a>`).join('')}<p class="muted jobs-note">${escape(content.jobsCheckedAt || '')}에 확인한 공고 중 최대 2개를 골라 참고용으로 보여드려요. 마감일이 바뀌거나 조기 종료될 수 있으니 접수 여부와 조건은 원문에서 확인해주세요.</p>`;
 }
 // 비동기 응답은 지금 화면의 같은 run 영역에만 반영한다. 전체 결과 화면은 다시 그리지 않는다.
 function refreshJobs() {
@@ -315,9 +320,9 @@ function refreshJobs() {
   if (section && state?.screen === 'result' && section.dataset.run === state.runId) section.innerHTML = jobsInner(state.career);
 }
 async function loadJobs() {
-  if (remoteJobs || jobsLoading || Date.now() - jobsFailedAt < 30000) return;
+  if (jobsSettled || jobsLoading || Date.now() - jobsFailedAt < 30000) return;
   jobsLoading = true;
-  try { const jobs = await remote.listJobs(); if (jobs.length) { remoteJobs = jobs; refreshJobs(); refreshFeed(); } else jobsFailedAt = Date.now(); }
+  try { const jobs = await remote.listJobs(); jobsSettled = true; if (jobs.length) remoteJobs = jobs; refreshJobs(); if (jobs.length) refreshFeed(); } // 빈 목록도 조회 확정이다. 실패는 확정하지 않고 보류를 유지한다.
   catch { jobsFailedAt = Date.now(); }
   finally { jobsLoading = false; }
 }
