@@ -271,8 +271,19 @@ function showGrade() {
     if (!reel.isConnected) return;
     const box = document.querySelector('.roulette-card').getBoundingClientRect();
     if (box.top < 0 || box.bottom > innerHeight) document.querySelector('.roulette-card').scrollIntoView({ block: 'nearest', behavior: 'instant' });
-    reel.classList.add('rolling');
+    const reducedNumbers = ['3.50', '3.00', '4.00', '3.20'];
+    let reducedStep = 0, stepTimer;
+    if (reduced) {
+      // 동작 줄이기에서도 진행이 보이도록 수직 회전 대신 숫자만 천천히 바꾼다.
+      reel.classList.add('stepping');
+      reel.textContent = reducedNumbers[reducedStep++];
+      stepTimer = setInterval(() => {
+        if (!reel.isConnected) { clearInterval(stepTimer); return; }
+        reel.textContent = reducedNumbers[reducedStep++ % reducedNumbers.length];
+      }, 200);
+    } else reel.classList.add('rolling');
     gradeTimer = setTimeout(() => {
+      clearInterval(stepTimer);
       if (!reel.isConnected) return;
       state = rollGrade(content, state);
       const grade = state.grades.at(-1), delta = Math.round((grade.gpa - grade.previous) * 100) / 100;
@@ -285,7 +296,7 @@ function showGrade() {
         focusHeading();
       });
       document.querySelector('#continue-button').focus({ preventScroll: true });
-    }, reduced ? 500 : 800);
+    }, 800);
   }));
 }
 

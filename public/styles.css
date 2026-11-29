@@ -166,6 +166,7 @@ input::placeholder{color:#a1aebb;opacity:.52}
 .roulette-window{height:92px;margin:12px auto 18px;border-block:1px solid #49635c;overflow:hidden;background:#111e25;border-radius:8px}
 .grade-reel{font:46px/92px ui-monospace,monospace;color:var(--accent);transform:translateY(-184px)}
 .grade-reel.rolling{animation:grade-roll .24s linear infinite}
+.grade-reel.stepping{transform:none}
 .grade-number{font:48px/92px ui-monospace,monospace;color:var(--accent)}
 #grade-status{font-size:13px;min-height:44px}
 .roulette-card .primary{margin-top:16px}
