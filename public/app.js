@@ -31,7 +31,7 @@ let remoteJobs = null, jobsSettled = false, jobsLoading = false, jobsFailedAt = 
 const plain = () => { if (history.state) history.replaceState(null, ''); };
 const snapshot = () => ({
   view: 'result', scroll: 0, mode: state.mode, runId: state.runId, profile: state.profile, gender: gender(), scenes: state.scenes.map(scene => scene.id), stats: state.stats, end: state.end,
-  history: state.history, experiences: state.experiences, grades: state.grades, gpa: state.gpa, careerId: state.career.id, publish: publishSnap(state.runId), jobs: jobPicks.get(state.runId)
+  history: state.history, experiences: state.experiences, grades: state.grades, gpa: state.gpa, careerId: state.career.id, publish: publishSnap(state.runId), jobs: jobPicks.get(state.runId), endingDismissed: Boolean(state.endingDismissed)
 });
 const saveScroll = () => { if (history.state?.view === 'result') history.replaceState({ ...history.state, scroll: Math.round(scrollY) }, ''); };
 function restoreState(snap) {
@@ -40,7 +40,7 @@ function restoreState(snap) {
   if (!career || !scenes?.length || scenes.some(scene => !scene) || !snap.stats || !Array.isArray(snap.history)) return false;
   clearInterval(instantTimer); clearTimeout(gradeTimer);
   profile = { ...profile, gender: snap.gender === 'f' ? 'f' : 'm' };
-  state = { screen: 'result', sceneIndex: scenes.length - 1, selected: true, mode: snap.mode, runId: snap.runId, profile: snap.profile, scenes, stats: snap.stats, end: snap.end, history: snap.history, experiences: snap.experiences || [], grades: snap.grades || [], gpa: snap.gpa, career };
+  state = { screen: 'result', sceneIndex: scenes.length - 1, selected: true, mode: snap.mode, runId: snap.runId, profile: snap.profile, scenes, stats: snap.stats, end: snap.end, history: snap.history, experiences: snap.experiences || [], grades: snap.grades || [], gpa: snap.gpa, career, endingDismissed: Boolean(snap.endingDismissed) };
   if (!jobPicks.has(snap.runId) && Array.isArray(snap.jobs)) jobPicks.set(snap.runId, snap.jobs.filter(id => typeof id === 'string').slice(0, 2));
   if (isPublishId(snap.publish?.id)) { const run = publishRun(snap.runId); run.publishId ||= snap.publish.id; if (snap.publish.done) run.done = true; }
   // 전송 중 도감 등으로 이동해 결과 기록에 반영되지 못한 공개 상태를, 이 run의 현재 결과 기록에 동기화한다.
@@ -425,6 +425,26 @@ function experienceBlock(list, career) {
   return `<p class="exp-lead">선택에서 남긴 주요 경험</p><ul class="exp-cards">${cards}</ul><details class="exp-all"><summary>전체 경험 ${list.length}개 보기</summary><ol>${all}</ol></details>`;
 }
 
+// 원래 결과 카드는 제자리에 두고 같은 내용을 중앙 팝업으로 안내한다. 닫은 결과는 복원해도 다시 띄우지 않는다.
+function openEndingDialog() {
+  if (state.endingDismissed) return;
+  const runId = state.runId, dialog = document.createElement('dialog');
+  dialog.className = 'ending-dialog';
+  dialog.setAttribute('aria-labelledby', 'ending-dialog-title');
+  dialog.innerHTML = '<button class="ending-close" type="button" aria-label="엔딩 안내 닫기">×</button>';
+  const card = document.querySelector('.result-screen > .career-card').cloneNode(true);
+  card.querySelector('h3').id = 'ending-dialog-title';
+  dialog.append(card);
+  document.querySelector('.result-screen').append(dialog);
+  dialog.querySelector('.ending-close').addEventListener('click', () => dialog.close());
+  dialog.addEventListener('close', () => {
+    if (state.runId !== runId) return;
+    state.endingDismissed = true;
+    if (history.state?.view === 'result' && history.state.runId === runId) history.replaceState({ ...history.state, endingDismissed: true }, '');
+  });
+  requestAnimationFrame(() => { if (dialog.isConnected && state.screen === 'result') dialog.showModal(); });
+}
+
 // restoreScroll: 숫자면 기록에서 복원한 결과(진행 로직·트래킹·도감 기록은 다시 하지 않는다). 없으면 새 결과로 현재 기록 항목에 스냅샷을 남긴다.
 function showResult(restoreScroll) {
   const restored = typeof restoreScroll === 'number';
@@ -473,6 +493,7 @@ function showResult(restoreScroll) {
   });
   document.querySelectorAll('[data-replay]').forEach(button => button.addEventListener('click', () => { if (instant) showSetup(); else showStart(); focusHeading(); }));
   if (restored) requestAnimationFrame(() => window.scrollTo({ top: restoreScroll, behavior: 'instant' }));
+  openEndingDialog();
 }
 
 function focusHeading() { window.scrollTo({ top: 0, behavior: 'instant' }); document.querySelector('main h1')?.focus({ preventScroll: true }); }

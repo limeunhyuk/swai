@@ -93,10 +93,10 @@ await section('paths', () => {
   for (const [ending, ids] of [
     ['backend', ['c31b_1', 'l31b_2', 'c32b_4', 'l32b_3', 'c41b_4', 'l41b_3', 'c42b_2', 'l42b_2']],
     ['frontend', ['c31b_4', 'l31b_2', 'c32b_1', 'l32b_3', 'c41b_5', 'l41b_3', 'c42b_1', 'l42b_2']],
-    ['data', ['c31b_1', 'l31b_2', 'c32b_5', 'l32b_3', 'c41b_1', 'l41b_3', 'c42b_4', 'l42b_2']],
+    ['data', ['c31b_1', 'l31b_2', 'c32b_5', 'l32b_3', 'c41b_5', 'l41b_3', 'c42b_4', 'l42b_2']],
     ['mobile', ['c31b_5', 'l31b_2', 'c32b_1', 'l32b_3', 'c41b_2', 'l41b_3', 'c42b_5', 'l42b_2']],
     ['security', ['c31b_1', 'l31b_2', 'c32b_1', 'l32b_3', 'c41b_1', 'l41b_3', 'c42b_2', 'l42b_1']],
-    ['ai', ['c31b_1', 'l31b_2', 'c32b_1', 'l32b_3', 'c41b_1', 'l41b_3', 'c42b_1', 'l42b_2']]
+    ['ai', ['c31b_1', 'l31b_2', 'c32b_1', 'l32b_3', 'c41b_5', 'l41b_3', 'c42b_1', 'l42b_2']]
   ]) {
     const { state, steps } = play(ids);
     assert.equal(steps, 8); assert.equal(state.end, null); assert.equal(state.screen, 'result'); assert.equal(resultCareer(content, state).id, ending);
@@ -104,8 +104,8 @@ await section('paths', () => {
   }
   for (const [ending, steps, ids] of [
     ['rider', 4, ['c31b_1', 'l31b_3', 'c32b_3', 'l32b_1']],
-    ['leave', 3, ['c31b_2', 'l31b_1', 'c32b_1']],
-    ['rest', 8, ['c31b_3', 'l31b_3', 'c32b_2', 'l32b_3', 'c41b_1', 'l41b_3', 'c42b_2', 'l42b_3']] // 마지막 선택에서 0
+    ['leave', 4, ['c31b_2', 'l31b_1', 'c32b_3', 'l32b_2']],
+    ['rest', 8, ['c31b_3', 'l31b_2', 'c32b_2', 'l32b_3', 'c41b_5', 'l41b_3', 'c42b_2', 'l42b_3']] // 마지막 선택에서 0
   ]) {
     const result = play(ids);
     assert.equal(result.state.screen, 'result'); assert.equal(result.steps, steps); assert.equal(result.state.history.length, steps);

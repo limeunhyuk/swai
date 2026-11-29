@@ -131,7 +131,7 @@ export function createExample(content, jobId) {
     // 목표 직무를 우선하고, 없으면 아직 고르지 않은 직무를 골라 동점으로 뒤집히지 않게 한다.
     const rank = choice => choice.experience.job === jobId ? -1 : state.experiences.filter(item => item.job === choice.experience.job).length;
     const options = scene.kind === '진로'
-      ? [...scene.choices].sort((a, b) => rank(a) - rank(b))
+      ? [...scene.choices].sort((a, b) => rank(a) - rank(b) || lowest(choose(content, state, b.id).stats) - lowest(choose(content, state, a.id).stats) || net(b) - net(a))
       : [...scene.choices].sort((a, b) => { const x = choose(content, state, a.id).stats, y = choose(content, state, b.id).stats; return lowest(y) - lowest(x) || y.stamina - x.stamina || net(b) - net(a); });
     const choice = options.find(item => !choose(content, state, item.id).end) || options[0];
     state = advance(content, choose(content, state, choice.id));
