@@ -10,7 +10,7 @@ const port = Number(process.env.PORT || 4173);
 const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json' };
 const server = createServer(async (request, response) => {
   const pathname = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
-  if (['/.netlify/functions/record', '/.netlify/functions/stats'].includes(pathname)) {
+  if (['/.netlify/functions/record', '/.netlify/functions/stats', '/.netlify/functions/results-backup'].includes(pathname)) {
     response.writeHead(request.method === 'GET' ? 200 : 403, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
     response.end(JSON.stringify(request.method === 'GET' ? { enabled: false, local: true } : { ok: false, code: 'local_blocked' }));
     return;

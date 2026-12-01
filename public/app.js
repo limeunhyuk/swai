@@ -1,10 +1,11 @@
 import { INITIAL_GPA, MAX_GPA, createGame, choose, advance, rollGrade, currentScene, resultCareer, createExample, leadingJob, allEffects, availableChoices } from './game.js';
 import { createTracker, readLocal, writeLocal, makeId } from './tracking.js';
 import { characterSvg, stageSvg, stageLabel, endingSvg, endingInner } from './character.js';
-import { createSupabase, isPublishId } from './supabase.js';
+import { isPublishId } from './supabase.js';
+import { createResults } from './results.js';
 import { kstToday, isOpen, mergeJobs, directJobs, pickJobs } from './jobs.js';
 
-const remote = createSupabase();
+const remote = createResults();
 const app = document.querySelector('#app');
 let content, state, tracker, recording = false;
 let instantTimer, gradeTimer, noteOpen = '';
@@ -401,7 +402,7 @@ async function publishResult(runId) {
     run.done = true; run.message = '공개했어요. 아래 목록에서 확인할 수 있어요.';
     if (history.state?.view === 'result' && history.state.runId === runId) history.replaceState({ ...history.state, publish: publishSnap(runId) }, '');
     loadFeed();
-  } catch { run.message = '공개 응답을 확인하지 못했어요. 다시 누르면 같은 결과가 한 번만 공개돼요.'; }
+  } catch { run.message = '공개 응답을 확인하지 못했어요. 잠시 후 다시 시도해 주세요.'; }
   finally { run.sending = false; syncPublish(runId); }
 }
 

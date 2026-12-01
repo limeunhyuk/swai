@@ -57,7 +57,7 @@ export function createSupabase({ fetchImpl = globalThis.fetch?.bind(globalThis),
     const rows = await request('/rest/v1/swai_results?select=character_name,ending_id,experience_summary,created_at&order=created_at.desc&limit=3');
     if (!Array.isArray(rows)) throw new Error('shape');
     return rows.filter(row => row && text(row.character_name, 32) && text(row.ending_id, 32) && typeof row.experience_summary === 'string' && row.experience_summary.length <= 200)
-      .map(row => ({ name: row.character_name, ending: row.ending_id, summary: row.experience_summary }));
+      .map(row => ({ name: row.character_name, ending: row.ending_id, summary: row.experience_summary, ...(row.created_at ? { createdAt: row.created_at } : {}) }));
   }
 
   function newPublishId() {
