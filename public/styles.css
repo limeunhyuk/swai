@@ -166,7 +166,7 @@ input::placeholder{color:#a1aebb;opacity:.52}
 .roulette-window{height:92px;margin:12px auto 18px;border-block:1px solid #49635c;overflow:hidden;background:#111e25;border-radius:8px}
 .grade-reel{font:46px/92px ui-monospace,monospace;color:var(--accent);transform:translateY(-184px)}
 .grade-reel.rolling{animation:grade-roll .24s linear infinite}
-.grade-reel.stepping{transform:none}
+.grade-reel.rolling.gentle{animation-duration:1.2s}
 .grade-number{font:48px/92px ui-monospace,monospace;color:var(--accent)}
 #grade-status{font-size:13px;min-height:44px}
 .roulette-card .primary{margin-top:16px}
@@ -216,8 +216,6 @@ dialog p,dialog li{font-size:13px}
 dialog ul{padding-left:20px;margin-top:9px}
 dialog .jobs-note{border-top:1px solid var(--line);padding-top:16px;margin-top:24px;font-size:11px}
 @media(max-width:380px){.resume{padding:20px}.starting-grade{padding:12px}.starting-grade p{font-size:10px}.resume-seal{padding:7px}.grade-history{gap:5px}.roulette-card{padding:20px}}
-@media(prefers-reduced-motion:reduce){:root:not([data-motion=on]) .grade-reel.rolling{animation:none}}
-:root[data-motion=off] .grade-reel.rolling{animation:none}
 .home-actions{display:grid;gap:24px;padding:24px 0}
 .home-actions .primary,.home-actions .secondary{width:100%;min-height:60px;font-size:17px}
 .home-actions .secondary{display:flex;justify-content:space-between;align-items:center}
