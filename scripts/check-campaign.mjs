@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
-import { campaignByCode, campaignPath, sourceForUrl } from '../public/campaigns.js';
+import { campaignByCode, campaignForUrl, campaignPath, sourceForUrl } from '../public/campaigns.js';
 import { validateRecord } from '../netlify/functions/record.mjs';
 
 // 새 경로의 분류와 서버 저장값을 함께 확인한다. 기존 중간 경로는 유지한다.
@@ -16,6 +16,19 @@ for (const code of ['f2','e9','e10','e11','e12','e13','i1','q1']) {
 }
 assert.equal(sourceForUrl(new URL('https://savecs.netlify.app/f1')), 'fm');
 assert.equal(sourceForUrl(new URL('https://savecs.netlify.app/e1')), 'ev');
+for (const query of ['utm=qr-poster', 'utm_source=qr-poster']) {
+  const url = new URL('https://savecs.netlify.app/?' + query);
+  const campaign = campaignForUrl(url);
+  assert.equal(campaign.code, 'q1', '인쇄된 QR 주소를 기말 QR 캠페인으로 연결');
+  assert.equal(sourceForUrl(url), 'q1');
+  const record = validateRecord({ kind: 'event', event_type: 'visit', event_id: 'printed-qr',
+    visitor_id: 'visitor-1', visit_id: 'visit-1', source: sourceForUrl(url),
+    content_version: 'test', campaign_code: campaign.code });
+  assert.equal(record.source, 'q1');
+  assert.equal(record.campaign_code, 'q1');
+}
+assert.equal(sourceForUrl(new URL('https://savecs.netlify.app/f1?utm=qr-poster')), 'fm', '기존 경로 우선순위 유지');
+assert.equal(sourceForUrl(new URL('https://savecs.netlify.app/?utm=instagram')), 'instagram', '다른 QR 주소는 변경하지 않음');
 
 // 실제 홍보 대응표를 건드리지 않는 임시 작업 폴더에서 등록·동결 규칙을 검사한다.
 const root = await mkdtemp(join(tmpdir(), 'swai-campaign-check-'));

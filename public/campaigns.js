@@ -318,7 +318,10 @@ export const campaignPath = item => /^[a-z]0[0-9]+$/.test(item.code) ? '/r/' + i
 export const campaignByCode = code => campaigns.find(item => item.code === (code === 'c1' ? 'k1' : code));
 export function campaignForUrl(url) {
   const code = /^\/(?:r\/)?([a-z][0-9]{1,4})\/?$/.exec(url.pathname)?.[1];
-  return code ? campaignByCode(code) : undefined;
+  if (code) return campaignByCode(code);
+  // 이미 출력한 포스터 QR 주소도 기말 QR 캠페인으로 연결한다.
+  const source = url.searchParams.get('utm')?.trim() || url.searchParams.get('utm_source')?.trim();
+  return url.pathname === '/' && source === 'qr-poster' ? campaignByCode('q1') : undefined;
 }
 export function sourceForUrl(url) {
   const item = campaignForUrl(url);
