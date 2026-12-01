@@ -2,6 +2,8 @@
 
 ## 준비된 것과 남은 것 (2026-12-01)
 
+- **최신 공개 상태:** 사용자 승인으로 `1d4da9b`를 한 번 빌드·게시했다(배포 ID `6b0e220a4205af12083c5867`). 새 공개본 **Published & locked**, Build status **Stopped**를 각각 확인했다. 공개 `GET /.netlify/functions/results-backup`은 HTTP200·`ok=true`·결과0개로 성공했다. 올바른 서버 토큰으로 Apps Script와 시트를 읽는 경로까지 확인됐고 운영 테스트 행은 추가하지 않았다. 실제 결과 쓰기는 여전히 미시험이다. 아래 배포 전 점검·404·검증 대기는 이전 시점의 이력이다.
+
 - **배포 전 설정 점검:** Netlify 실제 UI에서 Production의 `RESULTS_BACKUP_URL`이 사용자가 제공한 `/exec` 주소와 일치하고 `RESULTS_WRITE_ORIGIN=https://savecs.netlify.app`임을 확인했다. `RESULTS_BACKUP_TOKEN`은 Production에 존재하며 Secret·Functions scope가 적용되어 있다. 원문은 읽을 수 없어 Google 쪽 토큰과의 정확한 일치·실제 시트 연결은 아직 확인 전이다. 자동빌드 중지와 공개본8019c2f 게시 잠금도 확인했다. 이번 점검에서 배포·외부 쓰기는 하지 않았다.
 
 - **구현:** DB 공개 저장 실패 시 전용 Sheets API로 같은 결과 전송. 공개 피드는 두 저장소를 각각 조회하여 서버 시각 기준 최신 3개를 합산한다. 둘 다 실패하면 앱의 표시된 예시 카드가 나온다. 공고는 기존 로컬 스냅샷을 유지한다.
