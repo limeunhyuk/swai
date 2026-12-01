@@ -221,10 +221,99 @@ export const campaigns = [
     "sequence": 2,
     "postUrl": "",
     "label": "카카오톡 대화방 미지정"
+  },
+  {
+    "code": "f2",
+    "platform": "fmkorea",
+    "board": "ai",
+    "label": "에펨코리아 AI (기말)",
+    "sequence": 2,
+    "source": "f2",
+    "date": "",
+    "time": "",
+    "postUrl": ""
+  },
+  {
+    "code": "e9",
+    "platform": "everytime",
+    "board": "campus-free",
+    "label": "에타 캠퍼스 자유 (기말)",
+    "sequence": 2,
+    "source": "e9",
+    "date": "",
+    "time": "",
+    "postUrl": ""
+  },
+  {
+    "code": "e10",
+    "platform": "everytime",
+    "board": "campus-promo",
+    "label": "에타 캠퍼스 홍보 (기말)",
+    "sequence": 2,
+    "source": "e10",
+    "date": "",
+    "time": "",
+    "postUrl": ""
+  },
+  {
+    "code": "e11",
+    "platform": "everytime",
+    "board": "campus-cs",
+    "label": "에타 캠퍼스 컴과 (기말)",
+    "sequence": 2,
+    "source": "e11",
+    "date": "",
+    "time": "",
+    "postUrl": ""
+  },
+  {
+    "code": "e12",
+    "platform": "everytime",
+    "board": "union-free",
+    "label": "에타 연합 자유 (기말)",
+    "sequence": 1,
+    "source": "e12",
+    "date": "",
+    "time": "",
+    "postUrl": ""
+  },
+  {
+    "code": "e13",
+    "platform": "everytime",
+    "board": "union-promo",
+    "label": "에타 연합 홍보 (기말)",
+    "sequence": 2,
+    "source": "e13",
+    "date": "",
+    "time": "",
+    "postUrl": ""
+  },
+  {
+    "code": "i1",
+    "platform": "instagram",
+    "board": "savecsapp",
+    "label": "인스타그램 savecsapp (기말)",
+    "sequence": 1,
+    "source": "i1",
+    "date": "",
+    "time": "",
+    "postUrl": ""
+  },
+  {
+    "code": "q1",
+    "platform": "qr",
+    "board": "poster",
+    "label": "QR 인쇄물 (기말)",
+    "sequence": 1,
+    "source": "q1",
+    "date": "",
+    "time": "",
+    "postUrl": ""
   }
 ];
 
-export const campaignSource = item => platformCodes[item.platform] || item.platform;
+// 기말 캠페인은 별도 source를 사용하고 기존 중간 캠페인은 플랫폼 값을 유지한다.
+export const campaignSource = item => item.source || platformCodes[item.platform] || item.platform;
 export const campaignPath = item => /^[a-z]0[0-9]+$/.test(item.code) ? '/r/' + item.code : '/' + item.code;
 export const campaignByCode = code => campaigns.find(item => item.code === (code === 'c1' ? 'k1' : code));
 export function campaignForUrl(url) {

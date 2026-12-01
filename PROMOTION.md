@@ -29,3 +29,11 @@
 | k1 | ka | 카카오톡 대화방 미지정 | 미배정 | 미배정 | 1 | [열기](https://savecs.netlify.app/k1) | 미등록 | 예약·미게시 |
 | d5 | dc | 웹게임 개발 갤러리 | 미배정 | 미배정 | 1 | [열기](https://savecs.netlify.app/d5) | 미등록 | 예약·미게시 |
 | k2 | ka | 카카오톡 대화방 미지정 | 미배정 | 미배정 | 2 | [열기](https://savecs.netlify.app/k2) | 미등록 | 예약·미게시 |
+| f2 | f2 | 에펨코리아 AI (기말) | 미배정 | 미배정 | 2 | [열기](https://savecs.netlify.app/f2) | 미등록 | 예약·미게시 |
+| e9 | e9 | 에타 캠퍼스 자유 (기말) | 미배정 | 미배정 | 2 | [열기](https://savecs.netlify.app/e9) | 미등록 | 예약·미게시 |
+| e10 | e10 | 에타 캠퍼스 홍보 (기말) | 미배정 | 미배정 | 2 | [열기](https://savecs.netlify.app/e10) | 미등록 | 예약·미게시 |
+| e11 | e11 | 에타 캠퍼스 컴과 (기말) | 미배정 | 미배정 | 2 | [열기](https://savecs.netlify.app/e11) | 미등록 | 예약·미게시 |
+| e12 | e12 | 에타 연합 자유 (기말) | 미배정 | 미배정 | 1 | [열기](https://savecs.netlify.app/e12) | 미등록 | 예약·미게시 |
+| e13 | e13 | 에타 연합 홍보 (기말) | 미배정 | 미배정 | 2 | [열기](https://savecs.netlify.app/e13) | 미등록 | 예약·미게시 |
+| i1 | i1 | 인스타그램 savecsapp (기말) | 미배정 | 미배정 | 1 | [열기](https://savecs.netlify.app/i1) | 미등록 | 예약·미게시 |
+| q1 | q1 | QR 인쇄물 (기말) | 미배정 | 미배정 | 1 | [열기](https://savecs.netlify.app/q1) | 미등록 | 예약·미게시 |

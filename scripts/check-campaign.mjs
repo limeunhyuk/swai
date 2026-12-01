@@ -3,6 +3,19 @@ import { mkdtemp, mkdir, readFile, writeFile, copyFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
+import { campaignByCode, campaignPath, sourceForUrl } from '../public/campaigns.js';
+import { validateRecord } from '../netlify/functions/record.mjs';
+
+// 새 경로의 분류와 서버 저장값을 함께 확인한다. 기존 중간 경로는 유지한다.
+for (const code of ['f2','e9','e10','e11','e12','e13','i1','q1']) {
+  assert.equal(campaignPath(campaignByCode(code)), '/' + code);
+  assert.equal(sourceForUrl(new URL('https://savecs.netlify.app/' + code)), code);
+  assert.equal(validateRecord({ kind: 'event', event_type: 'visit', event_id: 'event-1',
+    visitor_id: 'visitor-1', visit_id: 'visit-1', source: 'wrong', content_version: 'test', campaign_code: code }).source, code);
+}
+assert.equal(sourceForUrl(new URL('https://savecs.netlify.app/f1')), 'fm');
+assert.equal(sourceForUrl(new URL('https://savecs.netlify.app/e1')), 'ev');
 
 // 실제 홍보 대응표를 건드리지 않는 임시 작업 폴더에서 등록·동결 규칙을 검사한다.
 const root = await mkdtemp(join(tmpdir(), 'swai-campaign-check-'));
@@ -26,4 +39,8 @@ assert.equal(invoke('d6','dcinside','programming','-','-','2').status, 1, '예�
 assert.equal(invoke('d6','dcinside','web-game','20261103','1200','2','https://example.test/post/1').status, 0);
 assert.equal(invoke('d6','dcinside','web-game','20261103','1200','2','https://example.test/post/2').status, 1, '확정 원문 재사용 차단');
 assert((await readFile(join(root, 'PROMOTION.md'), 'utf8')).includes('https://savecs.netlify.app/d6'));
+assert.equal(invoke('i1','instagram','savecsapp','20261201','2200','1','https://example.test/instagram/1').status, 0);
+assert.equal(invoke('q1','qr','poster','20261201','2200','1').status, 0);
+const finalModule = await import(pathToFileURL(join(root, 'public/campaigns.js')));
+assert.equal(finalModule.campaignSource(finalModule.campaignByCode('i1')), 'i1', '게시 정보 등록 후에도 기말 source 유지');
 console.log('PASS · 임시 폴더의 홍보 코드 등록·재사용 차단·날짜/시각 검사·관리표 생성');

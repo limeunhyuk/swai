@@ -5,7 +5,7 @@ import { campaigns, campaignPath, campaignSource } from '../public/campaigns.js'
 const [code, platform, board, rawDate, rawTime, sequence, postUrl = ''] = process.argv.slice(2);
 const date = rawDate === '-' ? '' : rawDate, time = rawTime === '-' ? '' : rawTime;
 if (code === 'c1') throw new Error('c1은 k1의 이전 호환 주소입니다. 새 카카오톡 글에는 k2 등 새 코드를 사용해주세요.');
-if (!/^[a-z][0-9]{1,4}$/.test(code || '') || !['kakao','everytime','dcinside','arcalive','fmkorea'].includes(platform) ||
+if (!/^[a-z][0-9]{1,4}$/.test(code || '') || !['kakao','everytime','dcinside','arcalive','fmkorea','instagram','qr'].includes(platform) ||
     !/^[a-z0-9-]{1,24}$/.test(board || '') || !/^\d{8}$|^$/.test(date ?? 'invalid') || !/^([01]\d|2[0-3])[0-5]\d$|^$/.test(time ?? 'invalid') ||
     Boolean(date) !== Boolean(time) || !/^[1-9]\d?$/.test(sequence || '')) {
   throw new Error('사용법: node scripts/add-campaign.mjs d1 dcinside web-game YYYYMMDD HHmm 1 [홍보글URL] (예약은 날짜/시각 모두 -)');
