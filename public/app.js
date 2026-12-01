@@ -70,9 +70,6 @@ app.addEventListener('click', event => { const link = event.target.closest('[dat
 let participation, participationFailed = false, participationLoading = false, participationFetchedAt = 0;
 let profile = { surname: '', givenName: '', gender: 'm' }; // gender: 캐릭터 모습 선택(m/f). 사용자 성별 정보가 아니다.
 const gender = () => profile.gender;
-// 앱 안 모션 설정: 직접 고른 값('on'/'off', 이 브라우저에만 저장)이 우선, 없으면 시스템 reduced-motion을 따른다.
-const motionOn = () => { const saved = readLocal('swai.motion', ''); return saved === 'on' ? true : saved === 'off' ? false : !matchMedia('(prefers-reduced-motion: reduce)').matches; };
-const applyMotion = () => { document.documentElement.dataset.motion = motionOn() ? 'on' : 'off'; };
 const GAME_URL = 'https://savecs.netlify.app/';
 const EXAMPLES = ['ai', 'sre', 'public'];
 const escape = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
@@ -266,14 +263,12 @@ function showGrade() {
   const scene = state.scenes[state.sceneIndex];
   app.innerHTML = `<section class="grade-screen"><p class="eyebrow">SEMESTER COMPLETE</p><h1 tabindex="-1">${semesterLabel(scene)} 끝!</h1><p class="muted">두 번의 선택 뒤, 이번 학기 성적표가 도착했어요.</p><div class="roulette-card"><div class="roulette-pointer" aria-hidden="true">▼</div><div class="roulette-window"><div id="grade-reel" class="grade-reel" aria-hidden="true">3.5<br>3.0<br>4.0<br>3.2<br>3.5</div></div><p id="grade-status" role="status">지금 누적 학점은 ${gpaLabel(state.gpa)} / ${MAX_GPA}</p></div><div id="grade-result"></div><p class="play-note">학점은 결과 직무 판정에 쓰이지 않아요.</p></section>`;
   // 화면이 실제로 그려지고 룰렛이 뷰포트에 들어온 뒤에 돌리기 시작한다. rollGrade는 타이머에서 정확히 1회만 실행된다.
-  const reel = document.querySelector('#grade-reel'), reduced = !motionOn();
+  const reel = document.querySelector('#grade-reel');
   document.querySelector('#grade-status').textContent = '이번 학기를 정리하는 중…';
   requestAnimationFrame(() => requestAnimationFrame(() => {
     if (!reel.isConnected) return;
     const box = document.querySelector('.roulette-card').getBoundingClientRect();
     if (box.top < 0 || box.bottom > innerHeight) document.querySelector('.roulette-card').scrollIntoView({ block: 'nearest', behavior: 'instant' });
-    // 룰렛은 연속으로 회전하고, 동작 줄이기에서는 회전 속도만 낮춘다.
-    if (reduced) reel.classList.add('gentle');
     reel.classList.add('rolling');
     gradeTimer = setTimeout(() => {
       if (!reel.isConnected) return;
@@ -502,7 +497,7 @@ function showResult(restoreScroll) {
 function focusHeading() { window.scrollTo({ top: 0, behavior: 'instant' }); document.querySelector('main h1')?.focus({ preventScroll: true }); }
 try {
   const response = await fetch('/content.json'); if (!response.ok) throw new Error('Content unavailable');
-  content = await response.json(); tracker = createTracker(content.version); applyMotion(); showFromHistory();
+  content = await response.json(); tracker = createTracker(content.version); showFromHistory();
   document.querySelector('#brand-home').addEventListener('click', () => { showStart(); focusHeading(); });
   tracker.available().then(enabled => {
     recording = enabled; if (enabled) tracker.event('visit');

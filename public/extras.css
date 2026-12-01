@@ -24,9 +24,6 @@
 @keyframes ch-sleep { 50% { transform: rotate(-7deg) translateY(2px); } }
 @keyframes ch-droop { 50% { transform: rotate(8deg); } }
 @keyframes ch-float { 0%, 100% { opacity: .3; transform: translate(0, 4px); } 50% { opacity: 1; transform: translate(3px, -5px); } }
-/* 앱의 모션 설정(html[data-motion])이 시스템 reduced-motion보다 우선한다. 값이 없을 때만 시스템 설정을 따른다. */
-@media (prefers-reduced-motion: reduce) { :root:not([data-motion="on"]) .ch, :root:not([data-motion="on"]) .ch * { animation: none !important; } }
-:root[data-motion="off"] .ch, :root[data-motion="off"] .ch * { animation: none !important; }
 .ending-art { width: 96px; height: 96px; }
 .ending-art.silhouette { filter: brightness(0) opacity(.45); }
 .char-slot { display: flex; align-items: center; gap: 12px; margin: 6px 0 10px; font-size: .85rem; opacity: .85; }
