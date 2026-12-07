@@ -8,7 +8,7 @@
 공부와 프로젝트, 생활 사이에서 선택하고 경험을 쌓아<br>
 캐릭터 이력서와 개발 직무, 실제 채용 공고를 만나보세요.
 
-[**지금 플레이하기 ↗**](https://savecs.netlify.app/) · [설치·구현 가이드](REPRODUCE.md) · [기술 구조](#아키텍처)
+[**지금 플레이하기 ↗**](https://savecs.netlify.app/) · [빠른 실행](#빠른-실행) · [설치·구현 가이드](REPRODUCE.md) · [기술 구조](#아키텍처)
 
 <br>
 <img src="docs/icons/html5.svg" width="30" height="30" alt="HTML5"> &nbsp;
@@ -30,6 +30,33 @@ HTML · CSS · JavaScript · Netlify · Supabase · Apps Script · Google Sheets
 개발 직무의 이름만 읽는 것보다, 직접 고른 활동이 어떤 경험과 직무로 이어지는지 가볍게 탐색할 수 있도록 만들었습니다. 대학 생활을 짧은 선택형 게임으로 구성하고, 플레이에서 쌓은 경험을 캐릭터 이력서와 직무 소개, 채용 공고로 연결합니다.
 
 연세대학교 SWAI 수업에서 개발한 발표용 프로토타입입니다. 직무 추천은 사전 작성한 콘텐츠와 선택 규칙을 사용합니다.
+
+<p align="center">
+  <img src="docs/screenshots/home.png" height="300" alt="게임 시작과 예시 이력서를 선택하는 홈 화면"> &nbsp;
+  <img src="docs/screenshots/resume.png" height="300" alt="선택한 경험과 학점이 담기는 캐릭터 이력서 예시">
+</p>
+
+<p align="center"><sub>홈에서 직접 플레이하거나 예시를 선택하면 캐릭터 이력서·직무·실제 공고로 이어집니다.</sub></p>
+
+## 빠른 실행
+
+**Node.js 22 이상과 Git만 있으면 됩니다.** npm 패키지 설치·빌드·개인 API 키·환경변수 설정 없이 게임을 실행할 수 있습니다.
+
+```sh
+git clone https://github.com/limeunhyuk/swai.git
+cd swai
+npm run dev
+```
+
+브라우저에서 **http://127.0.0.1:4173/** 를 엽니다. Windows에서는 `start.cmd`로도 실행할 수 있습니다. 종료는 터미널에서 `Ctrl+C`입니다.
+
+| 확인 목적 | 시작 위치 |
+| --- | --- |
+| 화면과 기능을 빠르게 보기 | 홈 → **예시 이력서 먼저 보기** → 엔딩 안내 닫기 → 이력서·직무·공고 |
+| 직접 선택해 보기 | 홈 → **3학년 시작하기** → 이름·캐릭터 → 최대 8번 선택 |
+| 코드와 백엔드 구성 확인 | [REPRODUCE.md](REPRODUCE.md)의 코드 안내와 자기 계정 연결 절차 |
+
+로컬에서도 게임·예시·도감·결과 이미지 저장이 동작합니다. 로컬의 결과 공개·방문/의견 저장·운영 통계는 차단되며, 별도 백엔드 설정은 실행의 필수 조건이 아닙니다.
 
 ## 플레이 경험
 
@@ -63,21 +90,7 @@ HTML · CSS · JavaScript · Netlify · Supabase · Apps Script · Google Sheets
 - **공개 의사와 데이터 목적의 구분:** 공개 버튼을 눌렀을 때만 이름·직무·경험 요약을 보냅니다. 공개 피드와 방문·의견 분석은 별도의 저장 경로를 사용합니다.
 - **백엔드 휴면 대비:** 기본 DB 저장 실패 시 독립 Google Sheets로 넘기는 경로를 구현했습니다. 두 저장소의 결과를 함께 읽도록 구성했습니다.
 
-> 대체 저장 코드는 로컬 모의 검사를 통과했고, 2026-12-01 공개 배포 후 Google Sheets 연결 조회에도 성공했습니다. 실제 공개 결과 쓰기는 아직 시험하지 않았습니다. 자세한 상태와 한계는 [BACKUP.md](BACKUP.md)를 참고하세요. 공고는 확인 시점의 참고 데이터이며, 마감된 공고는 숨깁니다.
-
-## 로컬에서 실행하기
-
-Node.js 22 이상이 필요합니다. 별도 패키지 설치나 빌드 없이 실행합니다.
-
-```sh
-git clone https://github.com/limeunhyuk/swai.git
-cd swai
-npm run dev
-```
-
-브라우저에서 **http://127.0.0.1:4173/** 를 엽니다. Windows에서는 `start.cmd`로도 실행할 수 있습니다. 로컬에서는 운영 데이터 저장을 차단합니다.
-
-조교·개발자가 전체 구현을 따라가려면 **[설치·구현 가이드](REPRODUCE.md)**를 확인하세요. 코드별 역할과 자기 계정의 DB·호스팅 연결 순서까지 정리했습니다.
+> 2026-12-07 공개 사이트의 예시 이력서·실제 공고·공개 피드와 DB 읽기 연결을 확인했습니다. Supabase와 대체 저장의 상태·휴면 대응은 [SUPABASE.md](SUPABASE.md)·[BACKUP.md](BACKUP.md)에 정리했습니다. 공고는 확인 시점의 참고 데이터이며 마감된 공고는 숨깁니다.
 
 ## 문서 안내
 
@@ -87,8 +100,5 @@ npm run dev
 | [OPERATIONS.md](OPERATIONS.md) | 상세 게임 규칙·기록 분석·홍보 링크·검사·운영 이력 |
 | [SUPABASE.md](SUPABASE.md) / [BACKUP.md](BACKUP.md) | 기본 DB와 대체 저장 설정·현재 연결 상태 |
 | [JOBS.md](JOBS.md) | 공고 데이터 구성·확인 시점·필터링 |
-| [AGENTS.md](AGENTS.md) | AI가 이 저장소를 수정하기 전에 읽을 작업 안내 |
-
-**AI로 개발을 이어갈 때는 [AGENTS.md](AGENTS.md)부터 읽어 주세요.** 기능·운영 상세는 해당 문서로 연결하고, README는 프로젝트 소개 중심으로 유지합니다.
 
 <sub>저장소 코드와 공개 사이트의 배포 버전은 다를 수 있습니다. 기술 아이콘: [Simple Icons](docs/icons/README.md).</sub>
