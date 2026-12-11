@@ -1,54 +1,47 @@
-# 기존 로그인 없는 저장 연결
+# 방문·의견 저장 연결
 
-현재 기본 연결은 `project_임시/script.js`와 수업 HTML의 기존 Apps Script `doGet`·JSONP insert 방식이다. Google 로그인·새 스프레드시트·새 탭·새 스크립트 배포 없이 기존 `tab_master`·`tab_final`에 저장한다. 실제 시트 편집 화면에 로그인하는 것과 이 공개 웹앱의 저장 호출은 별개다.
+최종 문서 확인: 2026-12-11. 현재 구현은 저장 형식 3이며, 2026-11-02의 초기 URL/JSON 기록 방식과 혼동하지 않는다. 게임만 실행할 때는 이 연결이 필요 없다. [빠른 실행](REPRODUCE.md)을 먼저 참고한다.
 
-2026-11-02 기존 배포 주소에 테스트 방문 한 건과 가상 이메일만 입력한 피드백 한 건을 보내 모두 `success: true`와 요청 내용이 일치하는 저장 응답을 확인했다. 기존 행은 조회·수정·삭제하지 않았다. 테스트 출처는 `__swai_connection_test__`, `is_test=true`이며 이메일은 실제 수신자가 없는 `example.invalid` 주소다.
+## 현재 구조와 확인 범위
 
-## 실행·배포 설정
+브라우저의 tracking.js → 같은 사이트의 /.netlify/functions/record → 기존 Google Apps Script의 GET/JSONP insert → tab_master/tab_final 구조다. 서버는 JSONP를 실행하지 않고 JSON을 파싱하며 success와 반환 데이터가 요청에 맞을 때만 성공으로 응답한다.
 
-- 로컬 `.env`의 `APPS_SCRIPT_URL`에 기존 `/exec` 주소를 사용한다. 이 주소는 기존 임시 코드에서 이미 준비했다.
-- 새 비밀키나 인증 설정은 추가하지 않는다.
-- `.env`는 Git에서 제외된다. 수정 후 로컬 서버를 다시 실행한다.
-- Netlify 환경변수 `APPS_SCRIPT_URL`에 같은 기존 주소를 사용한다. 2026-11-02 GitHub main에 제품을 push하고 이 값을 Netlify에 설정한 뒤 재배포를 완료했다. 기록 함수와 화면은 동일 저장소에서 배포한다.
+기존 수업 시트의 열 확장은 2026-11-02 완료했고 형식 3을 사용한다. 2026-12-07 집계에 실제 방문·게임·공고 클릭 기록이 사용됐다. 과거의 ‘IP unknown 고정·추적 정보를 URL에 저장·새 열 없음’ 설명은 초기 형식에 해당하며 현재 방식이 아니다. [SHEETS.md](SHEETS.md)에 정확한 20/22열 계약을 정리했다.
 
-브라우저는 같은 사이트의 `/.netlify/functions/record`에 POST로 보내고, 함수가 기존 Apps Script의 `action=insert&table=...&data=...&callback=swai_saved`를 호출한다. Google의 JSONP 응답은 실행하지 않고 JSON만 파싱한다. 성공 여부와 반환 데이터가 요청과 일치해야 저장 성공으로 응답한다.
+## 새 운영 환경 연결
 
-배포본 확인: 공개 사이트의 기록 설정 enabled:true, 12활동·4회 룰렛·이력서 완주, 모집 상세 열기, 이메일만 제출 후 저장 성공 표시와 입력 초기화를 확인했다. 점검은 `?utm=deploy-check&test=1`과 example.invalid 가상 이메일을 사용했다. 브라우저 오류·경고 없음. 원자료를 별도로 다시 읽어 모든 단계 행을 검증한 결과는 아니다.
+1. 별도 소유 시트에 tab_master·tab_final 탭과 [열 계약](SHEETS.md)을 준비한다.
+2. action=insert, table, data(JSON), callback을 받는 호환 Apps Script 웹앱을 준비한다. 응답은 success: true와 저장한 data를 반환해야 한다. 기존 기록용 Apps Script 전체 서버 소스는 저장소에 없으며, 열 확장 도구만 제공한다. 따라서 자기 서버 API를 따로 준비해야 한다는 재현 범위 제한이 있다.
+3. Netlify Functions 환경변수 APPS_SCRIPT_URL에 자신의 /exec URL을 설정하고 의도한 버전을 배포한다. 서버 주소는 Git에 넣지 않는다. .env.example은 변수 이름 참고용이다.
+4. 운영 origin에서만 기록을 허용한다. 로컬·테스트·미리보기는 차단된 정상 상태다. 단순 로컬 서버는 .env를 읽거나 Netlify 함수를 실행하지 않는다.
 
-## 기존 열에 저장되는 내용
+개별 방문자의 Google 로그인은 필요 없다. 시트를 소유·관리하는 Google 계정 권한과 공개 웹앱에 기록하는 호출은 다른 절차다. 기존 운영 시트의 URL을 복제 프로젝트에 재사용하지 않는다.
 
-| 기존 시트·열 | 저장 내용 |
+## 저장하는 항목
+
+| 항목 | 현재 저장값 |
 | --- | --- |
-| tab_master.id | 익명 브라우저 ID. 단계가 바뀌어도 같은 방문자는 같은 ID |
-| tab_master.utm | 커뮤니티별 홍보 링크 출처 |
-| tab_master.landingUrl | 페이지 주소와 event_type·event_id·visit_id·run_id·콘텐츠 버전·선택/모집 ID·테스트 구분 |
-| tab_master.time_stamp | 한국 시간의 저장 요청 시각 |
-| tab_master.ip / referer / device | unknown / 빈 값 / 모바일·데스크톱. 별도 IP 조회를 하지 않음 |
-| tab_final.id / email | 익명 브라우저 ID / 선택 입력 이메일. 미입력은 빈 값 |
-| tab_final.advice | 의견과 출처·방문/판/피드백 ID·테스트 구분을 담은 swai-v2 JSON |
+| 브라우저·방문·판 | 익명 브라우저 ID, visit_id, run_id. 신규 브라우저 ID는 난수 12자리 |
+| 이벤트 | 방문·게임 시작·첫 선택·정상 완주·예시 시작/도달·공고 클릭·의견 |
+| 출처 | source/UTM, 캠페인 코드, 게시판 이름·코드 |
+| 접속 정보 | landing URL, Netlify context.ip, 최초 document.referrer, KST 시각, 기기 구분 |
+| 콘텐츠·상태 | 콘텐츠 버전, 선택/공고 ID, 테스트 표시 |
+| 피드백 | 선택 입력 이메일·의견. 성공 응답 전에는 입력을 지우지 않음 |
 
-열 추가 없이 기록을 남기기 위한 형식이다. 방문·시작·첫 선택·완료·모집 클릭이 모두 tab_master에 쌓이므로 **행 수 전체를 방문 횟수로 세지 않는다.** 방문은 event_type=visit, 고유 방문자는 해당 방문 행의 id로 구분한다. 과거 다른 아이디어의 행과 개발 테스트는 새 실험 통계에서 제외한다.
+운영 기록은 로컬 및 test=1·preview=1에서 클라이언트/서버 양쪽으로 차단한다. 게시물에는 테스트 쿼리를 붙이지 않는다. 공개 결과 저장은 이 분석 시트와 별도이며 [SUPABASE.md](SUPABASE.md)·[BACKUP.md](BACKUP.md)를 따른다.
 
-## 커뮤니티별 홍보 링크
+## 중복·실패 처리
 
-예: `/?utm=everytime-yonsei`, `/?utm=community-b`. 출처가 없으면 `direct`, `utm_source`도 호환한다. 방문 때 정한 값을 후속 행동과 피드백까지 유지한다.
+기존 insert API 자체에는 물리적 중복 방지가 없다. 응답이 늦어졌다고 자동 재전송하지 않으며 사용자가 재시도하면 같은 feedback_id로 분석 시 중복 제거한다. 반환 응답을 확인하지 못했을 때는 저장 성공으로 표시하지 않는다.
 
-로컬 또는 `?test=1`은 테스트로 기록한다. 실제 홍보 링크에는 `test=1`을 넣지 않는다.
+## 분석과 점검
 
-## 집계
+소유자가 내보낸 두 탭 CSV를 다음 명령에 전달한다. 쉼표·줄바꿈·따옴표를 보존해 읽고 기록 ID로 중복 제거하며 테스트를 제외한다. 공개 출력에는 원자료·이메일을 싣지 않는다.
 
-기존 시트 두 탭은 그대로 사용하며 **현재 Google 시트에 새 자동 집계 탭을 만들지는 않았다.** 필터로 utm별 방문을 볼 수 있고, 두 탭을 CSV로 내보낸 뒤 다음 명령으로 전체·커뮤니티별 통계를 계산할 수 있다.
-
-```text
+~~~sh
 node scripts/summarize-legacy.mjs tab_master.csv tab_final.csv
-```
+~~~
 
-의견의 쉼표·줄바꿈·따옴표를 유지해 읽고, 같은 event_id·feedback_id는 중복 제거한다. swai-v2 기록만 대상으로 테스트를 제외하고 고유 브라우저·방문·시작·완료·모집 클릭률·피드백/의견/이메일 건수를 출력한다. 원자료나 이메일 값은 출력하지 않는다. 시작·완료 등 앞뒤 단계는 같은 방문·같은 판으로 연결한다. 분모가 0인 비율은 빈 값으로 둔다.
+visit 행의 브라우저 ID로 고유 방문을 세고 후속 행동은 방문·판으로 연결한다. 게임 완주와 예시 결과는 구분하며 분모 0은 빈 비율로 둔다. 시트 안의 별도 자동 집계 탭은 사용하지 않는다. 마지막 결과·통계 해석은 [OPERATIONS.md](OPERATIONS.md)에 있다.
 
-`scripts/summary.mjs`의 buildSummary가 집계 규칙을 소유한다. Google에 별도 스크립트를 배포할 필요 없이 위 명령에서 분석한다. 향후 시트 안의 자동 집계 탭이 필요할 때만 Google 편집 설정을 별도 진행한다.
-
-## 응답 유실과 재시도
-
-기존 insert API는 행 중복 방지 기능이 없다. 응답이 늦어져도 자동으로 같은 기록을 다시 쓰지 않는다. 피드백은 성공 확인 후에만 입력을 지우며, 응답을 확인하지 못하면 입력을 유지한다. 사용자가 같은 피드백을 다시 보내면 같은 feedback_id를 유지해 분석 시 중복을 제거한다. 저장소의 물리적 중복 행까지 방지한다고 주장하지 않는다.
-
-`npm test`는 외부 시트에 쓰지 않는다. `node scripts/check-live-connection.mjs`는 명시적으로 연결을 점검할 때만 사용하는 명령으로, 가상 테스트 두 행을 추가한다.
+npm test는 원격 시트에 쓰지 않는다. scripts/check-live-connection.mjs는 실제 테스트 행 2개를 추가하는 전용 도구이므로 설치나 문서 확인 목적으로 자동 실행하지 않는다.

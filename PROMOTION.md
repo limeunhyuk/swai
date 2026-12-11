@@ -1,39 +1,76 @@
-# 홍보 링크 관리표
+# 실제 홍보 이력과 링크 관리
 
-후보별 예약이며 실제 게시 이력이 아닙니다. 카카오톡 대화방은 아직 미지정입니다. 새 글은 새 코드, 기존 글 수정은 같은 링크입니다. 게시 후 한국 날짜·시각·원문 주소를 등록하고 변경을 배포합니다. 재등록 시 출처·확정 일시를 바꾸지 않습니다.
+문서 확인: 2026-12-11. 중간 원본 홍보 목록·기말 제출 HTML·사용자 게시 보고를 대조했다. 기존 자동 생성 표는 public/campaigns.js의 일시 등록란이 비어 있다는 이유로 실제 게시물까지 ‘예약·미게시’로 표시했다. 아래는 코드 등록 여부와 실제 홍보 증빙을 분리한 최종 기록이다. 게시물의 현재 접근 가능 여부를 이날 외부에서 재조회한 것은 아니다.
 
-| 코드 | UTM | 게시판·대화방 | 게시일 | 시각 | 회차 | 홍보용 링크 | 실제 홍보글 | 상태 |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| e01 | ev | yonsei-free | 미배정 | 미배정 | 1 | [열기](https://savecs.netlify.app/r/e01) | 미등록 | 예약·미게시 |
-| e02 | ev | yonsei-free | 미배정 | 미배정 | 2 | [열기](https://savecs.netlify.app/r/e02) | 미등록 | 예약·미게시 |
-| e03 | ev | yonsei-cs | 미배정 | 미배정 | 1 | [열기](https://savecs.netlify.app/r/e03) | 미등록 | 예약·미게시 |
-| k01 | ka | group01 | 미배정 | 미배정 | 1 | [열기](https://savecs.netlify.app/r/k01) | 미등록 | 예약·미게시 |
-| d01 | dc | board01 | 미배정 | 미배정 | 1 | [열기](https://savecs.netlify.app/r/d01) | 미등록 | 예약·미게시 |
-| a01 | ar | board01 | 미배정 | 미배정 | 1 | [열기](https://savecs.netlify.app/r/a01) | 미등록 | 예약·미게시 |
-| f01 | fm | board01 | 미배정 | 미배정 | 1 | [열기](https://savecs.netlify.app/r/f01) | 미등록 | 예약·미게시 |
-| a1 | ar | 인디게임 채널 | 미배정 | 미배정 | 1 | [열기](https://savecs.netlify.app/a1) | 미등록 | 예약·미게시 |
-| a2 | ar | AI 채팅 채널 | 미배정 | 미배정 | 1 | [열기](https://savecs.netlify.app/a2) | 미등록 | 예약·미게시 |
-| d1 | dc | 웹게임 갤러리 | 미배정 | 미배정 | 1 | [열기](https://savecs.netlify.app/d1) | 미등록 | 예약·미게시 |
-| d2 | dc | 2D 인디 게임 개발 갤러리 | 미배정 | 미배정 | 1 | [열기](https://savecs.netlify.app/d2) | 미등록 | 예약·미게시 |
-| d3 | dc | 프로그래밍 갤러리 | 미배정 | 미배정 | 1 | [열기](https://savecs.netlify.app/d3) | 미등록 | 예약·미게시 |
-| d4 | dc | AI 게임 개발 갤러리 | 미배정 | 미배정 | 1 | [열기](https://savecs.netlify.app/d4) | 미등록 | 예약·미게시 |
-| e1 | ev | 캠퍼스 자유게시판 | 미배정 | 미배정 | 1 | [열기](https://savecs.netlify.app/e1) | 미등록 | 예약·미게시 |
-| e2 | ev | 캠퍼스 홍보게시판 | 미배정 | 미배정 | 1 | [열기](https://savecs.netlify.app/e2) | 미등록 | 예약·미게시 |
-| e3 | ev | 캠퍼스 컴과게시판 | 미배정 | 미배정 | 1 | [열기](https://savecs.netlify.app/e3) | 미등록 | 예약·미게시 |
-| e4 | ev | 캠퍼스 취업게시판 | 미배정 | 미배정 | 1 | [열기](https://savecs.netlify.app/e4) | 미등록 | 예약·미게시 |
-| e5 | ev | 연합 자유게시판 | 미배정 | 미배정 | 1 | [열기](https://savecs.netlify.app/e5) | 미등록 | 예약·미게시 |
-| e6 | ev | 연합 게임게시판 | 미배정 | 미배정 | 1 | [열기](https://savecs.netlify.app/e6) | 미등록 | 예약·미게시 |
-| e7 | ev | 연합 취업게시판 | 미배정 | 미배정 | 1 | [열기](https://savecs.netlify.app/e7) | 미등록 | 예약·미게시 |
-| e8 | ev | 연합 홍보게시판 | 미배정 | 미배정 | 1 | [열기](https://savecs.netlify.app/e8) | 미등록 | 예약·미게시 |
-| f1 | fm | 인공지능 AI 게시판 | 미배정 | 미배정 | 1 | [열기](https://savecs.netlify.app/f1) | 미등록 | 예약·미게시 |
-| k1 | ka | 카카오톡 대화방 미지정 | 미배정 | 미배정 | 1 | [열기](https://savecs.netlify.app/k1) | 미등록 | 예약·미게시 |
-| d5 | dc | 웹게임 개발 갤러리 | 미배정 | 미배정 | 1 | [열기](https://savecs.netlify.app/d5) | 미등록 | 예약·미게시 |
-| k2 | ka | 카카오톡 대화방 미지정 | 미배정 | 미배정 | 2 | [열기](https://savecs.netlify.app/k2) | 미등록 | 예약·미게시 |
-| f2 | f2 | 에펨코리아 AI (기말) | 미배정 | 미배정 | 2 | [열기](https://savecs.netlify.app/f2) | 미등록 | 예약·미게시 |
-| e9 | e9 | 에타 캠퍼스 자유 (기말) | 미배정 | 미배정 | 2 | [열기](https://savecs.netlify.app/e9) | 미등록 | 예약·미게시 |
-| e10 | e10 | 에타 캠퍼스 홍보 (기말) | 미배정 | 미배정 | 2 | [열기](https://savecs.netlify.app/e10) | 미등록 | 예약·미게시 |
-| e11 | e11 | 에타 캠퍼스 컴과 (기말) | 미배정 | 미배정 | 2 | [열기](https://savecs.netlify.app/e11) | 미등록 | 예약·미게시 |
-| e12 | e12 | 에타 연합 자유 (기말) | 미배정 | 미배정 | 1 | [열기](https://savecs.netlify.app/e12) | 미등록 | 예약·미게시 |
-| e13 | e13 | 에타 연합 홍보 (기말) | 미배정 | 미배정 | 2 | [열기](https://savecs.netlify.app/e13) | 미등록 | 예약·미게시 |
-| i1 | i1 | 인스타그램 savecsapp (기말) | 미배정 | 미배정 | 1 | [열기](https://savecs.netlify.app/i1) | 미등록 | 예약·미게시 |
-| q1 | q1 | QR 인쇄물 (기말) | 미배정 | 미배정 | 1 | [열기](https://savecs.netlify.app/q1) | 미등록 | 예약·미게시 |
+## 누적 건수
+
+| 범위 | 건수 | 계산 기준 |
+| --- | ---: | --- |
+| 중간 홍보 | 15 | 온라인 14건(삭제 2건 포함) + 카카오톡 1건 |
+| 기말 홍보 항목 | 6 | 온라인 5건 + QR 인쇄물 1항목 |
+| 누적 홍보 이력 | **21** | 삭제된 게시 기록·QR 포함, 같은 게시판 재홍보도 별도 계산 |
+| 온라인·카카오톡 게시 이력 | 20 | 누적 21에서 QR만 제외 |
+| 최종 제출 배포처 목록 | 19 | 삭제된 2건 제외, QR 포함 |
+| 기존 제출의 ‘홍보글 18개’ | 18 | 삭제 2건·QR 1항목 제외 |
+
+21은 서로 다른 고유 홍보처나 QR 인쇄물 장수를 뜻하지 않는다. QR은 1항목으로만 센다. 누락된 정확한 게시 시각은 추정해서 채우지 않으며 중간 게시물은 11/04 자료집과 원본 목록의 이력을 근거로 한다.
+
+## 실제 게시·배포 기록
+
+| 제출 번호 | 코드 | 홍보처 | 기간·일자(KST) | 플레이 링크 | 실제 원문·증빙 | 상태 |
+| --- | --- | --- | --- | --- | --- | --- |
+| M01 | a1 | 아카라이브 인디게임 채널 | 중간 자료집 수록 | [열기](https://savecs.netlify.app/a1) | [원문](https://arca.live/b/indiegame/187807765?p=1) | 게시 완료 기록 |
+| 삭제 이력 | a2 | 아카라이브 AI 채팅 채널 | 중간 | [열기](https://savecs.netlify.app/a2) | 게시 후 삭제되어 원문 주소 미보관 | 게시 후 삭제 |
+| M02 | d1 | 디시 웹게임 갤러리 | 중간 자료집 수록 | [열기](https://savecs.netlify.app/d1) | [원문](https://gall.dcinside.com/mgallery/board/view/?id=webgame&no=44510&page=1) | 게시 완료 기록 |
+| M03 | d2 | 디시 2D 인디 게임 개발 갤러리 | 중간 자료집 수록 | [열기](https://savecs.netlify.app/d2) | [원문](https://gall.dcinside.com/mgallery/board/view/?id=2dgamedev&no=11&page=1) | 게시 완료 기록 |
+| M04 | d4 | 디시 AI 게임 개발 갤러리 | 중간 자료집 수록 | [열기](https://savecs.netlify.app/d4) | [원문](https://gall.dcinside.com/mgallery/board/view/?id=aidevelop&no=6390&page=1) | 게시 완료 기록 |
+| 삭제 이력 | d3 | 디시 프로그래밍 갤러리 | 중간 | [열기](https://savecs.netlify.app/d3) | 게시 후 삭제되어 원문 주소 미보관 | 게시 후 삭제 |
+| M05 | d5 | 디시 웹게임 개발 갤러리 | 중간 자료집 수록 | [열기](https://savecs.netlify.app/d5) | [원문](https://gall.dcinside.com/mgallery/board/view/?id=webgamedev&no=28&page=1) | 게시 완료 기록 |
+| M06 | e1 | 에브리타임 캠퍼스 자유게시판 | 중간 자료집 수록 | [열기](https://savecs.netlify.app/e1) | [원문](https://everytime.kr/370438/v/420963101) | 게시 완료 기록 |
+| M07 | e2 | 에브리타임 캠퍼스 홍보게시판 | 중간 자료집 수록 | [열기](https://savecs.netlify.app/e2) | [원문](https://everytime.kr/367409/v/420960039) | 게시 완료 기록 |
+| M08 | e3 | 에브리타임 캠퍼스 컴과게시판 | 중간 자료집 수록 | [열기](https://savecs.netlify.app/e3) | [원문](https://everytime.kr/442356/v/420958397) | 게시 완료 기록 |
+| M09 | e4 | 에브리타임 캠퍼스 취업게시판 | 중간 자료집 수록 | [열기](https://savecs.netlify.app/e4) | [원문](https://everytime.kr/370485/v/420961365) | 게시 완료 기록 |
+| M10 | e7 | 에브리타임 연합 취업게시판 | 중간 자료집 수록 | [열기](https://savecs.netlify.app/e7) | [원문](https://everytime.kr/union-board/6/5630654) | 게시 완료 기록 |
+| M11 | e8 | 에브리타임 연합 홍보게시판 | 중간 자료집 수록 | [열기](https://savecs.netlify.app/e8) | [원문](https://everytime.kr/union-board/5/5630700) | 게시 완료 기록 |
+| M12 | f1 | 에펨코리아 인공지능 AI 게시판 | 중간 자료집 수록 | [열기](https://savecs.netlify.app/f1) | [원문](https://www.fmkorea.com/10510321276) | 게시 완료 기록 |
+| M13 | k1 | 카카오톡 풀씨 개발동아리방 | 중간 자료집 수록 | [열기](https://savecs.netlify.app/k1) | 중간 제출 PDF의 카카오톡 공유 화면 | 대화방 공유 기록 |
+| F01 | f2 | 에펨코리아 인공지능 AI 게시판 | 2026-12-01 | [열기](https://savecs.netlify.app/f2) | [원문](https://www.fmkorea.com/?document_srl=10615015002&mid=ai) | 게시 완료 기록 |
+| F02 | e9 | 에브리타임 캠퍼스 자유게시판 | 2026-12-01 | [열기](https://savecs.netlify.app/e9) | [원문](https://everytime.kr/370438/v/422461369) | 게시 완료 기록 |
+| F04 | e11 | 에브리타임 캠퍼스 컴과게시판 | 2026-12-01 | [열기](https://savecs.netlify.app/e11) | [원문](https://everytime.kr/442356/v/422461012) | 게시 완료 기록 |
+| F05 | e12 | 에브리타임 연합 자유게시판 | 2026-12-01 | [열기](https://savecs.netlify.app/e12) | [원문](https://everytime.kr/union-board/1/6996078) | 게시 완료 기록 |
+| F07 | i1 | 인스타그램 savecsapp | 2026-12-01 | [열기](https://savecs.netlify.app/i1) | [원문](https://www.instagram.com/p/DgZ-Te_zI4g/?avpt=MjdjdnIwaHQzMTdj) | 게시 완료 기록 |
+| F08 | q1 | QR코드 인쇄물 링크 | 기말 인쇄물 | [열기](https://savecs.netlify.app/q1) | 기말 제출 PDF·QR 인쇄물 사진 | 인쇄 완료·부착 장소/시각은 집계 자료에 없음 |
+
+카카오톡은 풀씨 개발동아리방이다. 기말 온라인 5건의 사용자 보고 제목은 ‘컴공으로 살아남기!’이고 QR 제목은 ‘컴공으로 살아남기’다. 원문 주소나 삭제 상태를 근거 없이 새로 만들어 넣지 않았다.
+
+## 출처 구분과 QR 호환
+
+- 중간 source는 ar/dc/ev/fm/ka로 플랫폼을 묶고 a1/d1/e1/f1/k1 등의 캠페인 코드를 별도로 기록한다.
+- 기말 활성 코드는 f2/e9/e11/e12/i1/q1이며 source도 같은 코드다. 각 게시물의 방문과 후속 행동에 출처를 유지한다.
+- 이미 인쇄된 ?utm=qr-poster도 q1로 분류한다. 이전 source=qr-poster 행은 원자료를 수정하지 않고 분석에서 q1과 합친다. 이미지 안의 ?utm=instagram은 별도 호환 주소이므로 해당 기록을 분석할 때 인스타 출처로 대조한다.
+- QR 호환과 활성 6개 분류는 71e4333으로 공개되었고 이후 마지막 제품 배포 55bf355에 포함되었다. GitHub 문서 push는 사이트 재배포가 아니다.
+
+## 실제 게시로 계산하지 않은 예약 코드
+
+아래는 코드가 존재하지만 현재 자료에 실제 게시 증빙이 없거나 기말 대상에서 제외한 경로다. 누적 21건에 포함하지 않는다.
+
+| 코드 | 대상 | 분류 |
+| --- | --- | --- |
+| e01 | yonsei-free | 기존 호환·후보 예약, 실제 게시 증빙 없음 |
+| e02 | yonsei-free | 기존 호환·후보 예약, 실제 게시 증빙 없음 |
+| e03 | yonsei-cs | 기존 호환·후보 예약, 실제 게시 증빙 없음 |
+| k01 | group01 | 기존 호환·후보 예약, 실제 게시 증빙 없음 |
+| d01 | board01 | 기존 호환·후보 예약, 실제 게시 증빙 없음 |
+| a01 | board01 | 기존 호환·후보 예약, 실제 게시 증빙 없음 |
+| f01 | board01 | 기존 호환·후보 예약, 실제 게시 증빙 없음 |
+| e5 | 연합 자유게시판 | 기존 호환·후보 예약, 실제 게시 증빙 없음 |
+| e6 | 연합 게임게시판 | 기존 호환·후보 예약, 실제 게시 증빙 없음 |
+| k2 | 카카오톡 대화방 미지정 | 기존 호환·후보 예약, 실제 게시 증빙 없음 |
+| e10 | 에타 캠퍼스 홍보 (기말) | 중간 성과를 보고 기말 대상에서 제외 |
+| e13 | 에타 연합 홍보 (기말) | 중간 성과를 보고 기말 대상에서 제외 |
+
+## 관리 방법과 분석 결과
+
+새 게시물은 새 코드를 쓰고 기존 글 수정은 같은 링크를 유지한다. public/campaigns.js의 빈 date/time은 코드 메타데이터의 미등록을 뜻하며 실제 미게시의 증거가 아니다. 정확한 일시를 확보한 경우에만 등록한다. scripts/add-campaign.mjs는 캠페인 코드와 이 문서 전체를 자동 생성하는 기존 도구이므로 사용 전 위의 실제 증빙·삭제 이력·집계 설명을 보존하고 생성 결과를 병합해야 한다. 이번 정리는 실행 코드의 캠페인 값이나 운영 기록을 변경하지 않았다.
+
+2026-12-07 확보한 기말 에펨코리아 f2 조회수는 사용자 제공 1,812회다. 중간 6글 927회와 합친 2,739회는 시점이 다른 참고 합계이며 21개 홍보 전체의 조회수 합계가 아니다. 방문·참여·재방문과 XYZ 검정은 [OPERATIONS.md](OPERATIONS.md)에 정리했다.

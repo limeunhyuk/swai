@@ -1,5 +1,7 @@
 # 조교·개발자를 위한 설치와 구현 안내
 
+2026-12-11 문서 확인. 로컬 실행·게임·공개 결과 대체 저장 소스와 최종 구현 구조를 제공한다. 운영 실적은 [OPERATIONS.md](OPERATIONS.md), 실제 홍보는 [PROMOTION.md](PROMOTION.md)를 참고한다.
+
 ## 1. 백엔드 계정 없이 실행 (우선 권장)
 
 Node.js 22 이상과 Git을 준비한다. 별도 npm 패키지 설치·빌드 과정은 없다.
@@ -27,14 +29,14 @@ http://127.0.0.1:4173/ 를 연다. Windows는 `start.cmd`로도 실행한다. �
 
 | 파일 | 역할 / 수정 지점 |
 | --- | --- |
-| `public/index.html`, `styles.css`, `extras.css` | 화면 진입점·레이아웃·스타일 |
+| `public/index.html`, `public/styles.css`, `public/extras.css` | 화면 진입점·레이아웃·스타일 |
 | `public/content.json` | 사건·선택·효과·직무·예시·공고 스냅샷 |
 | `public/game.js` | 사건 추첨·상태 갱신·생활 0 조기 종료·직무 판정 |
-| `public/app.js`, `character.js` | 화면 이동·학점 룰렛·결과 복원·캐릭터·카드 공유 |
+| `public/app.js`, `public/character.js` | 화면 이동·학점 룰렛·결과 복원·캐릭터·카드 공유 |
 | `public/jobs.js` | 공고 통합·직무/마감 조건·결과별 최대 2개 고정 |
 | `public/supabase.js` | DB 공고/결과 조회·공개 RPC·기본 쓰기 origin 제한 |
 | `public/results.js` | 공개 결과 기본 저장 + Sheets 대체 저장·합산 피드 |
-| `public/tracking.js`, `record-schema.js` | 익명 이벤트·테스트 차단·기록 형식 |
+| `public/tracking.js`, `public/record-schema.js` | 익명 이벤트·테스트 차단·기록 형식 |
 | `netlify/functions/` | 방문 저장/집계·대체 결과 저장 프록시 |
 | `supabase/`, `apps-script/` | DB 초기 SQL·마이그레이션·시트 서버 코드 |
 
